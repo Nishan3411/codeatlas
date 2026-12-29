@@ -1,7 +1,5 @@
 """The HTTP API, and the static frontend."""
 
-from __future__ import annotations
-
 import io
 import zipfile
 from collections.abc import Iterator
@@ -85,6 +83,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         finally:
             repo.close()
 
+    # No `from __future__ import annotations` in this module: FastAPI could not resolve this local name from a string.
     Repo = Annotated[Repository, Depends(open_repo)]
 
     def symbol_or_404(repo: Repository, symbol_id: int) -> dict:
