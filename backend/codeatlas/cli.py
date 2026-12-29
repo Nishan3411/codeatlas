@@ -6,6 +6,7 @@ import argparse
 import dataclasses
 import logging
 import os
+import signal
 import sys
 import threading
 
@@ -61,11 +62,14 @@ def main(argv: list[str] | None = None) -> int:
 
         download_model(args.kind, settings.models_dir)
         return 0
+    stop = threading.Event()
+    if args.command == "run-job":
+        signal.signal(signal.SIGTERM, lambda *_: stop.set())
     # Extraction recurses into nested code. Its frames are on the heap, but a
     # roomier native stack costs nothing and covers the C calls in between.
     result: list[int] = [1]
     threading.stack_size(256 * 1024 * 1024)
-    thread = threading.Thread(target=lambda: result.__setitem__(0, _repository_command(args, settings)))
+    thread = threading.Thread(target=lambda: result.__setitem__(0, _repository_command(args, settings, stop)))
     thread.start()
     thread.join()
     return result[0]
@@ -104,13 +108,13 @@ def _serve(args, settings: Settings) -> int:
     return 0
 
 
-def _repository_command(args, settings: Settings) -> int:
+def _repository_command(args, settings: Settings, stop: threading.Event) -> int:
     from .ingest.git import GitError
     from .ingest.scan import ScanError
     from .service import NotFound, Service, run_job
 
     if args.command == "run-job":
-        return run_job(settings, args.job_id)
+        return run_job(settings, args.job_id, stop)
     service = Service(settings)
     try:
         if args.command == "list":

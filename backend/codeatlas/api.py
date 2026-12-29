@@ -62,7 +62,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     )
     app.add_middleware(
         SecurityMiddleware,
-        allowed_hosts=settings.allowed_hosts,
+        # Loopback stays allowed for health checks inside a container; no web page can forge that Host header.
+        allowed_hosts=(*settings.allowed_hosts, "127.0.0.1"),
         token=settings.access_token,
         csp=content_security_policy(settings.frontend_dir),
     )

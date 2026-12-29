@@ -15,7 +15,7 @@ from pathlib import Path
 
 from .config import Settings
 from .indexer import Indexer, IndexReport
-from .ingest.git import GitError, RemoteRepo, parse_url, shallow_clone, validate_ref
+from .ingest.git import GitError, RemoteRepo, parse_url, remove_stale_clones, shallow_clone, validate_ref
 from .ingest.scan import ScanError, resolve_local_root, scan
 from .repository import Repository
 from .search.embed import load_embedder
@@ -93,6 +93,7 @@ class Service:
                 max_mb=s.max_repo_mb,
                 timeout_s=s.clone_timeout_s,
                 progress=lambda message: progress(message, 0, 0),
+                parent=s.clones_dir,
             )
             progress("cloning", 0, 0)
             with clone as (root, commit):
@@ -117,7 +118,7 @@ class Service:
         return report
 
 
-def run_job(settings: Settings, job_id: str) -> int:
+def run_job(settings: Settings, job_id: str, stop: threading.Event) -> int:
     """Entry point of the worker process."""
     service = Service(settings)
     job = service.catalog.job(job_id)
@@ -127,7 +128,8 @@ def run_job(settings: Settings, job_id: str) -> int:
     parent = os.getppid()
 
     def progress(phase: str, done: int, total: int) -> None:
-        if os.getppid() != parent:  # the server was killed; the open transaction rolls back
+        # Asked to stop, or the server was killed. The open transaction rolls back, and git and its clone go too.
+        if stop.is_set() or os.getppid() != parent:
             raise SystemExit(1)
         now = time.monotonic()
         if phase != last[1] or now - last[0] > 0.3:  # do not let progress writes dominate
@@ -151,6 +153,16 @@ def run_job(settings: Settings, job_id: str) -> int:
     return 0
 
 
+def _end(proc: subprocess.Popen) -> None:
+    """Ask first, so that the worker can stop git and delete the clone."""
+    proc.terminate()
+    try:
+        proc.wait(5)
+    except subprocess.TimeoutExpired:
+        proc.kill()
+        proc.wait()
+
+
 class JobRunner:
     """Runs one indexing job at a time, each in its own process.
 
@@ -170,6 +182,8 @@ class JobRunner:
         interrupted = self.service.catalog.fail_interrupted_jobs()
         if interrupted:
             log.warning("%d job(s) were interrupted by the last shutdown", interrupted)
+        # Clones of a server that was killed. A worker that outlived it notices within a second and cleans up itself.
+        remove_stale_clones(self.service.settings.clones_dir)
         self.thread.start()
 
     def submit(self, repo_id: str) -> str:
@@ -186,14 +200,14 @@ class JobRunner:
     def cancel_repo(self, repo_id: str) -> None:
         current = self.current
         if current and current[0] == repo_id:
-            current[1].kill()
-            current[1].wait(10)
+            _end(current[1])
 
     def stop(self) -> None:
         self.stopping = True
         self.queue.put(None)
-        if self.current:
-            self.current[1].terminate()
+        current = self.current
+        if current:
+            _end(current[1])
         self.thread.join(10)
         self.service.catalog.fail_interrupted_jobs()
 
@@ -218,8 +232,7 @@ class JobRunner:
         try:
             proc.wait(self.service.settings.index_timeout_s)
         except subprocess.TimeoutExpired:
-            proc.kill()
-            proc.wait()
+            _end(proc)
             error = f"Indexing took longer than {self.service.settings.index_timeout_s} seconds."
         finally:
             self.current = None

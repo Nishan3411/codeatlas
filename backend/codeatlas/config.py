@@ -60,5 +60,9 @@ class Settings:
         return self.data_dir / "repos"
 
     @property
+    def clones_dir(self) -> Path:
+        return self.data_dir / "tmp"
+
+    @property
     def is_loopback(self) -> bool:
         return self.host in ("127.0.0.1", "::1", "localhost")

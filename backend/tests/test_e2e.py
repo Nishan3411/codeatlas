@@ -30,13 +30,14 @@ class Server:
     def __init__(self, tmp):
         self.tmp, self.port = tmp, free_port()
 
-    def start(self):
+    def start(self, **extra):
         env = {
             **{k: v for k, v in os.environ.items() if not k.startswith(("CODEATLAS_", "ANTHROPIC_"))},
             "CODEATLAS_DATA_DIR": str(self.tmp / "data"),
             "CODEATLAS_EMBEDDER": "hashing",
             "CODEATLAS_LOCAL_ROOTS": str(self.tmp / "roots"),
             "CODEATLAS_PORT": str(self.port),
+            **extra,
         }
         self.proc = subprocess.Popen([sys.executable, "-m", "codeatlas", "serve"], env=env, stderr=subprocess.PIPE)
         for _ in range(200):
@@ -140,6 +141,42 @@ def test_kill_during_indexing_recovers(server, tmp_path):
     server.call(f"/api/repos/{repo}/reindex", {})
     server.wait(repo)
     assert server.call(f"/api/repos/{repo}")["stats"]["files"] == 600
+
+
+@pytest.mark.parametrize("how", ["shutdown", "delete"])
+def test_stopping_also_ends_a_running_clone(server, tmp_path, how):
+    """git runs in its own process group, so it must be ended explicitly."""
+    fake = tmp_path / "bin" / "git"
+    fake.parent.mkdir()
+    fake.write_text(f"#!/bin/sh\necho $$ > {tmp_path}/pid\nexec sleep 60\n")
+    fake.chmod(0o755)
+    server.stop()
+    server.start(PATH=f"{fake.parent}:{os.environ['PATH']}")
+    repo = server.call("/api/repos", {"url": "https://github.com/a/b"})["id"]
+    pid_file, clones = tmp_path / "pid", tmp_path / "data" / "tmp"
+    for _ in range(200):
+        if pid_file.exists() and pid_file.read_text().strip():
+            break
+        time.sleep(0.05)
+    pid = int(pid_file.read_text())
+    assert len(list(clones.iterdir())) == 1
+    if how == "shutdown":
+        started = time.monotonic()
+        assert server.stop() in (0, -signal.SIGTERM)
+        assert time.monotonic() - started < 10
+    else:
+        server.call(f"/api/repos/{repo}", method="DELETE")
+    with pytest.raises(ProcessLookupError):
+        os.kill(pid, 0)
+    assert not list(clones.iterdir())
+
+
+def test_clones_of_a_killed_server_are_removed(server, tmp_path):
+    left = tmp_path / "data" / "tmp" / "codeatlas-clone-abc" / "repo"
+    left.mkdir(parents=True)
+    server.stop()
+    server.start()
+    assert not left.parent.exists()
 
 
 def test_command_line(tmp_path):

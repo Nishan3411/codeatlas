@@ -165,11 +165,14 @@ def shallow_clone(
     max_mb: int = 500,
     timeout_s: int = 300,
     progress: Callable[[str], None] = lambda message: None,
+    parent: Path | None = None,
 ) -> Iterator[tuple[Path, str]]:
     """Yield (worktree, commit sha) and delete the clone afterwards."""
     if shutil.which("git") is None:
         raise GitError("git is not installed on the server.")
-    tmp = Path(tempfile.mkdtemp(prefix="codeatlas-clone-"))
+    if parent:
+        parent.mkdir(parents=True, exist_ok=True)
+    tmp = Path(tempfile.mkdtemp(prefix="codeatlas-clone-", dir=parent)).resolve()
     try:
         target = tmp / "repo"
         env = _environment(str(tmp), remote, token)
@@ -191,6 +194,14 @@ def shallow_clone(
         yield target, head.stdout.strip()
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
+
+
+def remove_stale_clones(parent: Path) -> int:
+    """Delete what a killed process left behind. Only call this while nothing is being cloned."""
+    stale = [p for p in parent.glob("codeatlas-clone-*") if p.is_dir() and not p.is_symlink()]
+    for path in stale:
+        shutil.rmtree(path, ignore_errors=True)
+    return len(stale)
 
 
 def _run_limited(
