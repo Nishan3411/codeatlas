@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import logging
+import os
 import queue
 import re
 import secrets
@@ -123,8 +124,11 @@ def run_job(settings: Settings, job_id: str) -> int:
     if job is None:
         return 2
     last = [0.0, ""]
+    parent = os.getppid()
 
     def progress(phase: str, done: int, total: int) -> None:
+        if os.getppid() != parent:  # the server was killed; the open transaction rolls back
+            raise SystemExit(1)
         now = time.monotonic()
         if phase != last[1] or now - last[0] > 0.3:  # do not let progress writes dominate
             last[:] = [now, phase]

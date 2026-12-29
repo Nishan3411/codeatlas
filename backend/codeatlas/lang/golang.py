@@ -216,9 +216,9 @@ class GoExtractor(Extractor):
 
     def visit_short_var_declaration(self, node: Node) -> None:
         left, right = node.child_by_field_name("left"), node.child_by_field_name("right")
-        self._bind_values(left.named_children, right.named_children if right is not None else [])
         if right is not None:
-            self.visit(right)
+            self.visit(right)  # before binding: the new names are not in scope on the right
+        self._bind_values(left.named_children, right.named_children if right is not None else [])
 
     def _spec(self, node: Node) -> None:
         names = node.children_by_field_name("name")
@@ -238,16 +238,16 @@ class GoExtractor(Extractor):
                     doc=self.leading_comment(node),
                     exported=self._exported(name),
                 )
-        self._bind_values(names, value.named_children if value is not None else [], type_node)
         self.in_scope(owner, type_node, value)
+        self._bind_values(names, value.named_children if value is not None else [], type_node)
 
     visit_var_spec = visit_const_spec = _spec
 
     def visit_range_clause(self, node: Node) -> None:
+        self.visit_field(node, "right")
         left = node.child_by_field_name("left")
         for n in left.named_children if left is not None else []:
             self.bind(self.text(n))
-        self.visit_field(node, "right")
 
     def visit_type_switch_statement(self, node: Node) -> None:
         alias = node.child_by_field_name("alias")

@@ -41,6 +41,10 @@ def code(text: str) -> str:
     return f"{fence}{pad}{text}{pad}{fence}"
 
 
+def cell(text: str) -> str:
+    return code(text).replace("|", "\\|")
+
+
 def routes(repo: Repository) -> list[dict]:
     out = []
     rows = repo.conn.execute(
@@ -108,8 +112,8 @@ def overview(repo: Repository, name: str) -> str:
     for e in graph["edges"]:
         deps[e["src"]].append(e["dst"])
     for n in graph["nodes"]:
-        targets = ", ".join(code(d) for d in deps[n["id"]][:5]) or "nothing inside the repository"
-        out.append(f"| {code(n['id'])} | {n['files']} | {n['lines']:,} | {targets} |")
+        targets = ", ".join(cell(d) for d in deps[n["id"]][:5]) or "nothing inside the repository"
+        out.append(f"| {cell(n['id'])} | {n['files']} | {n['lines']:,} | {targets} |")
     out += [
         "",
         "## Most used symbols",
@@ -123,7 +127,7 @@ def overview(repo: Repository, name: str) -> str:
         "JOIN symbols s ON s.id = e.src JOIN files g ON g.id = s.file_id WHERE e.confidence >= 1 AND e.kind != 'imports' AND d.kind != 'module' "
         "AND f.is_test = 0 AND g.is_test = 0 GROUP BY d.id ORDER BY n DESC, f.path LIMIT 20"
     )
-    out += [f"| {code(r[0])} | {code(f'{r[1]}:{r[2]}')} | {r[3]} |" for r in rows]
+    out += [f"| {cell(r[0])} | {cell(f'{r[1]}:{r[2]}')} | {r[3]} |" for r in rows]
     found = routes(repo)
     if found:
         out += [
@@ -135,7 +139,7 @@ def overview(repo: Repository, name: str) -> str:
         ]
         out += ["| Method | Path | Handler | Source |", "|---|---|---|---|"]
         out += [
-            f"| {', '.join(r['methods'])} | {code(r['path'] or '/')} | {code(r['handler'])} | {code(str(r['file']) + ':' + str(r['line']))} |"
+            f"| {', '.join(r['methods'])} | {cell(r['path'] or '/')} | {cell(r['handler'])} | {cell(str(r['file']) + ':' + str(r['line']))} |"
             for r in found[:200]
         ]
     ext = Counter()
@@ -178,7 +182,10 @@ def file_page(repo: Repository, path: str) -> str | None:
         out += [escape(module["doc"]), ""]
     if importers:
         shown = ", ".join(code(p) for p in importers[:12])
-        out += [f"Imported by {len(importers)} files: {shown}{' and others' if len(importers) > 12 else ''}.", ""]
+        out += [
+            f"Imported by {len(importers)} file{'s' * (len(importers) != 1)}: {shown}{' and others' if len(importers) > 12 else ''}.",
+            "",
+        ]
     undocumented = []
     for s in rest:
         if s["kind"] == "variable" or (s["kind"] == "type" and not s["exported"]):

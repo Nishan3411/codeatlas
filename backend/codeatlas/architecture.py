@@ -147,7 +147,10 @@ def to_mermaid(graph: dict, max_edges: int = 60) -> str:
     ids = {n["id"]: f"n{i}" for i, n in enumerate(graph["nodes"])}
     safe = lambda s: re.sub(r"[^\w ./()@-]", "_", s)  # noqa: E731  labels come from the repository
     out = ["flowchart LR"]
-    out += [f'    {ids[n["id"]]}["{safe(n["label"])}<br/>{n["files"]} files"]' for n in graph["nodes"]]
+    out += [
+        f'    {ids[n["id"]]}["{safe(n["label"])}<br/>{n["files"]} file{"s" * (n["files"] != 1)}"]'
+        for n in graph["nodes"]
+    ]
     for e in graph["edges"][:max_edges]:
         arrow = "-.->" if e["cyclic"] else "-->"
         out.append(f"    {ids[e['src']]} {arrow}|{e['weight']}| {ids[e['dst']]}")
