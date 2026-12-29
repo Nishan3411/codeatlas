@@ -124,7 +124,14 @@ def test_architecture_weights_and_cycles(workspace):
     assert {n["id"] for n in graph["nodes"]} == {"core", "web", "jobs"}
     cyclic = {(e["src"], e["dst"]): e["cyclic"] for e in graph["edges"]}
     assert cyclic == {("web", "core"): False, ("web", "jobs"): True, ("jobs", "web"): True}
+    # Only the lighter half of the cycle is reported as running backwards.
+    assert sum(e["back"] for e in graph["edges"]) == 1
     assert "n0" in architecture.to_mermaid(graph)
+
+
+def test_back_edges_break_every_cycle():
+    weights = {("a", "b"): 50, ("b", "c"): 40, ("c", "a"): 2, ("c", "d"): 9, ("d", "b"): 1}
+    assert architecture._back_edges(weights) == {("c", "a"), ("d", "b")}
 
 
 def test_architecture_drills_down_to_files(shop):

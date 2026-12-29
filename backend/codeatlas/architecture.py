@@ -81,6 +81,7 @@ def build(repo: Repository, prefix: str = "", *, tests: bool = False, max_nodes:
         elif a:
             outside_out += count
     cyclic = _cyclic_edges(set(nodes), set(weights))
+    back = _back_edges({e: weights[e] for e in cyclic})
     return {
         "prefix": prefix,
         "nodes": [
@@ -88,7 +89,13 @@ def build(repo: Repository, prefix: str = "", *, tests: bool = False, max_nodes:
             for k, n in sorted(nodes.items(), key=lambda kv: -kv[1]["lines"])
         ],
         "edges": [
-            {"src": a or "(root)", "dst": b or "(root)", "weight": w, "cyclic": (a, b) in cyclic}
+            {
+                "src": a or "(root)",
+                "dst": b or "(root)",
+                "weight": w,
+                "cyclic": (a, b) in cyclic,
+                "back": (a, b) in back,
+            }
             for (a, b), w in weights.most_common()
         ],
         "outside": {"incoming": outside_in, "outgoing": outside_out},
@@ -143,6 +150,39 @@ def _cyclic_edges(nodes: set[str], edges: set[tuple[str, str]]) -> set[tuple[str
     return {(a, b) for a, b in edges if component[a] == component[b]}
 
 
+def _back_edges(weights: dict[tuple[str, str], int]) -> set[tuple[str, str]]:
+    """The light edges that close the cycles.
+
+    In a large cycle nearly every edge is cyclic, which helps nobody. Ordering
+    the components so that little weight points backwards (the greedy heuristic
+    of Eades, Lin and Smyth for the minimum feedback arc set) singles out the
+    references that would have to go to make the graph acyclic.
+    """
+    left = {n for e in weights for n in e}
+    head: list[str] = []
+    tail: list[str] = []
+    while left:
+        out, into = Counter(), Counter()
+        for (a, b), w in weights.items():
+            if a in left and b in left:
+                out[a] += w
+                into[b] += w
+        sinks = sorted(n for n in left if not out[n])
+        sources = sorted(n for n in left if not into[n] and out[n])
+        if sinks:
+            tail += sinks
+            left -= set(sinks)
+        elif sources:
+            head += sources
+            left -= set(sources)
+        else:
+            best = max(sorted(left), key=lambda n: out[n] - into[n])
+            head.append(best)
+            left.remove(best)
+    position = {n: i for i, n in enumerate(head + tail[::-1])}
+    return {(a, b) for a, b in weights if position[a] > position[b]}
+
+
 def to_mermaid(graph: dict, max_edges: int = 60) -> str:
     ids = {n["id"]: f"n{i}" for i, n in enumerate(graph["nodes"])}
     safe = lambda s: re.sub(r"[^\w ./()@-]", "_", s)  # noqa: E731  labels come from the repository
@@ -152,7 +192,7 @@ def to_mermaid(graph: dict, max_edges: int = 60) -> str:
         for n in graph["nodes"]
     ]
     for e in graph["edges"][:max_edges]:
-        arrow = "-.->" if e["cyclic"] else "-->"
+        arrow = "-.->" if e["back"] else "-->"
         out.append(f"    {ids[e['src']]} {arrow}|{e['weight']}| {ids[e['dst']]}")
     return "\n".join(out) + "\n"
 
