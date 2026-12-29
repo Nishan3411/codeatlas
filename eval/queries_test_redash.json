@@ -1,0 +1,289 @@
+{
+ "repository": "https://github.com/getredash/redash",
+ "commit": "9c5f14bc6e26cef3501cda26c6b21095d16ab72d",
+ "split": "test: scored once ranking constants were fixed",
+ "labelled_by": "Labelled by Claude (the AI agent that wrote this project), by reading the source and the symbol list, not by a human and not by looking at search output. Relevant means: a developer asking this would want to land on this symbol.",
+ "queries": [
+  {
+   "query": "check whether a password is correct",
+   "relevant": [
+    "redash/models/users.py::User.verify_password"
+   ]
+  },
+  {
+   "query": "log in with an email and password form",
+   "relevant": [
+    "redash/handlers/authentication.py::login"
+   ]
+  },
+  {
+   "query": "validate a JSON web token",
+   "relevant": [
+    "redash/authentication/jwt_auth.py::verify_jwt_token",
+    "redash/authentication/__init__.py::jwt_token_load_user_from_request"
+   ]
+  },
+  {
+   "query": "sign in with Google",
+   "relevant": [
+    "redash/authentication/google_oauth.py::create_google_oauth_blueprint",
+    "redash/authentication/google_oauth.py::create_google_oauth_blueprint.authorized",
+    "redash/authentication/google_oauth.py::create_google_oauth_blueprint.login"
+   ]
+  },
+  {
+   "query": "LDAP directory lookup of a user",
+   "relevant": [
+    "redash/authentication/ldap_auth.py::auth_ldap_user"
+   ]
+  },
+  {
+   "query": "authenticate a request by API key",
+   "relevant": [
+    "redash/authentication/__init__.py::api_key_load_user_from_request",
+    "redash/authentication/__init__.py::get_user_from_api_key",
+    "redash/authentication/__init__.py::get_api_key_from_request"
+   ]
+  },
+  {
+   "query": "prevent open redirects after login",
+   "relevant": [
+    "redash/authentication/__init__.py::_is_safe_next_url",
+    "redash/authentication/__init__.py::get_next_path"
+   ]
+  },
+  {
+   "query": "email a link to reset a forgotten password",
+   "relevant": [
+    "redash/authentication/account.py::send_password_reset_email",
+    "redash/authentication/account.py::reset_link_for_user",
+    "redash/handlers/authentication.py::forgot_password"
+   ]
+  },
+  {
+   "query": "restrict an endpoint to administrators",
+   "relevant": [
+    "redash/permissions.py::require_admin",
+    "redash/permissions.py::require_super_admin"
+   ]
+  },
+  {
+   "query": "does the user have access to this data source group",
+   "relevant": [
+    "redash/permissions.py::has_access",
+    "redash/permissions.py::has_access_to_groups",
+    "redash/permissions.py::has_access_to_object"
+   ]
+  },
+  {
+   "query": "cross site request forgery protection",
+   "relevant": [
+    "redash/security.py::init_app",
+    "redash/security.py::init_app.check_csrf",
+    "redash/security.py::init_app.inject_csrf_token"
+   ]
+  },
+  {
+   "query": "block requests to private IP addresses",
+   "relevant": [
+    "redash/utils/ssrf/__init__.py::is_ip_allowed",
+    "redash/utils/ssrf/__init__.py::create_connection"
+   ]
+  },
+  {
+   "query": "encrypt data source credentials in the database",
+   "relevant": [
+    "redash/models/types.py::EncryptedConfiguration",
+    "redash/models/types.py::EncryptedConfiguration.process_bind_param"
+   ]
+  },
+  {
+   "query": "change the encryption secret and rewrite stored secrets",
+   "relevant": [
+    "redash/cli/database.py::reencrypt"
+   ]
+  },
+  {
+   "query": "decide if a scheduled query is due to run again",
+   "relevant": [
+    "redash/models/__init__.py::should_schedule_next",
+    "redash/models/__init__.py::Query.outdated_queries"
+   ]
+  },
+  {
+   "query": "put a query on the execution queue",
+   "relevant": [
+    "redash/tasks/queries/execution.py::enqueue_query"
+   ]
+  },
+  {
+   "query": "run a query against the data source and store the result",
+   "relevant": [
+    "redash/tasks/queries/execution.py::QueryExecutor.run",
+    "redash/tasks/queries/execution.py::QueryExecutor",
+    "redash/tasks/queries/execution.py::execute_query"
+   ]
+  },
+  {
+   "query": "kill a job that runs past its time limit",
+   "relevant": [
+    "redash/tasks/worker.py::HardLimitingWorker.enforce_hard_limit",
+    "redash/tasks/worker.py::HardLimitingWorker.monitor_work_horse",
+    "redash/tasks/worker.py::HardLimitingWorker"
+   ]
+  },
+  {
+   "query": "delete locks left behind by jobs that no longer exist",
+   "relevant": [
+    "redash/tasks/queries/maintenance.py::remove_ghost_locks"
+   ]
+  },
+  {
+   "query": "remove old unused query results",
+   "relevant": [
+    "redash/tasks/queries/maintenance.py::cleanup_query_results",
+    "redash/models/__init__.py::QueryResult.unused"
+   ]
+  },
+  {
+   "query": "tell the query owner that scheduled executions keep failing",
+   "relevant": [
+    "redash/tasks/failure_report.py::send_failure_report",
+    "redash/tasks/failure_report.py::notify_of_failure",
+    "redash/tasks/failure_report.py::send_aggregated_errors",
+    "redash/tasks/failure_report.py::track_failure"
+   ]
+  },
+  {
+   "query": "check alert conditions after new results arrive",
+   "relevant": [
+    "redash/tasks/alerts.py::check_alerts_for_query",
+    "redash/models/__init__.py::Alert.evaluate"
+   ]
+  },
+  {
+   "query": "post an alert message to Slack",
+   "relevant": [
+    "redash/destinations/slack.py::Slack.notify",
+    "redash/destinations/slack.py::Slack"
+   ]
+  },
+  {
+   "query": "export query results as an Excel file",
+   "relevant": [
+    "redash/serializers/query_result.py::serialize_query_result_to_xlsx",
+    "redash/handlers/query_results.py::QueryResultResource.make_excel_response"
+   ]
+  },
+  {
+   "query": "convert results to CSV",
+   "relevant": [
+    "redash/serializers/query_result.py::serialize_query_result_to_dsv",
+    "redash/handlers/query_results.py::QueryResultResource.make_csv_response"
+   ]
+  },
+  {
+   "query": "reject unsafe query parameter values",
+   "relevant": [
+    "redash/models/parameterized_query.py::ParameterizedQuery._valid",
+    "redash/models/parameterized_query.py::ParameterizedQuery.apply",
+    "redash/models/parameterized_query.py::ParameterizedQuery.is_safe"
+   ]
+  },
+  {
+   "query": "add a row limit to queries automatically",
+   "relevant": [
+    "redash/query_runner/__init__.py::BaseSQLQueryRunner.apply_auto_limit",
+    "redash/tasks/queries/maintenance.py::_apply_auto_limit"
+   ]
+  },
+  {
+   "query": "share a dashboard publicly without login",
+   "relevant": [
+    "redash/handlers/dashboards.py::DashboardShareResource",
+    "redash/handlers/dashboards.py::DashboardShareResource.post"
+   ]
+  },
+  {
+   "query": "check for a newer Redash release",
+   "relevant": [
+    "redash/version_check.py::run_version_check",
+    "redash/version_check.py::_compare_and_update"
+   ]
+  },
+  {
+   "query": "record who changed an object and which fields",
+   "relevant": [
+    "redash/models/changes.py::ChangeTrackingMixin.record_changes",
+    "redash/models/changes.py::ChangeTrackingMixin",
+    "redash/models/changes.py::Change"
+   ]
+  },
+  {
+   "query": "invite a new user by email",
+   "relevant": [
+    "redash/authentication/account.py::send_invite_email",
+    "redash/authentication/account.py::invite_link_for_user",
+    "redash/handlers/users.py::invite_user"
+   ]
+  },
+  {
+   "query": "queue and worker status for the admin page",
+   "relevant": [
+    "redash/monitor.py::rq_status",
+    "redash/monitor.py::rq_workers",
+    "redash/monitor.py::rq_queues"
+   ]
+  },
+  {
+   "query": "client side router that matches the current url",
+   "relevant": [
+    "client/app/components/ApplicationArea/Router.jsx::Router"
+   ]
+  },
+  {
+   "query": "warn before leaving with unsaved query changes",
+   "relevant": [
+    "client/app/pages/queries/hooks/useUnsavedChangesAlert.js::useUnsavedChangesAlert"
+   ]
+  },
+  {
+   "query": "auto refresh a dashboard at an interval",
+   "relevant": [
+    "client/app/pages/dashboards/hooks/useRefreshRateHandler.js::useRefreshRateHandler"
+   ]
+  },
+  {
+   "query": "editor autocomplete from the database schema",
+   "relevant": [
+    "client/app/components/queries/QueryEditor/ace.js::updateSchemaCompleter",
+    "client/app/components/queries/QueryEditor/ace.js::buildKeywordsFromSchema"
+   ]
+  },
+  {
+   "query": "ask the user to log in again when the session expired",
+   "relevant": [
+    "client/app/services/restoreSession.jsx::restoreSession",
+    "client/app/services/restoreSession.jsx::showRestoreSessionPrompt"
+   ]
+  },
+  {
+   "query": "pick readable text colour for a background",
+   "relevant": [
+    "viz-lib/src/lib/chooseTextColorForBackground.ts::chooseTextColorForBackground"
+   ]
+  },
+  {
+   "query": "load_user",
+   "relevant": [
+    "redash/authentication/__init__.py::load_user"
+   ]
+  },
+  {
+   "query": "refreshSchemas",
+   "relevant": [
+    "redash/tasks/queries/maintenance.py::refresh_schemas"
+   ]
+  }
+ ]
+}

@@ -1,0 +1,116 @@
+{
+ "repository": "https://github.com/pallets/flask",
+ "commit": "49943b5a94413a530761350f04e896f76e8d620e",
+ "split": "dev: used to choose ranking constants",
+ "labelled_by": "Labelled by Claude (the AI agent that wrote this project), by reading the source and the symbol list, not by a human and not by looking at search output. Relevant means: a developer asking this would want to land on this symbol.",
+ "queries": [
+  {
+   "query": "how is the session cookie signed",
+   "relevant": [
+    "src/flask/sessions.py::SecureCookieSessionInterface.get_signing_serializer",
+    "src/flask/sessions.py::SecureCookieSessionInterface.save_session"
+   ]
+  },
+  {
+   "query": "register a url rule for a view function",
+   "relevant": [
+    "src/flask/sansio/app.py::App.add_url_rule",
+    "src/flask/sansio/scaffold.py::Scaffold.add_url_rule",
+    "src/flask/sansio/scaffold.py::Scaffold.route"
+   ]
+  },
+  {
+   "query": "turn the return value of a view into a response object",
+   "relevant": [
+    "src/flask/app.py::Flask.make_response"
+   ]
+  },
+  {
+   "query": "handle an uncaught exception",
+   "relevant": [
+    "src/flask/app.py::Flask.handle_exception",
+    "src/flask/app.py::Flask.handle_user_exception"
+   ]
+  },
+  {
+   "query": "read configuration from environment variables",
+   "relevant": [
+    "src/flask/config.py::Config.from_prefixed_env",
+    "src/flask/config.py::Config.from_envvar"
+   ]
+  },
+  {
+   "query": "load env files before running commands",
+   "relevant": [
+    "src/flask/cli.py::load_dotenv"
+   ]
+  },
+  {
+   "query": "find the application instance inside a module",
+   "relevant": [
+    "src/flask/cli.py::find_best_app",
+    "src/flask/cli.py::locate_app"
+   ]
+  },
+  {
+   "query": "send a file to the browser as a download",
+   "relevant": [
+    "src/flask/helpers.py::send_file",
+    "src/flask/helpers.py::send_from_directory"
+   ]
+  },
+  {
+   "query": "flash a message to the user",
+   "relevant": [
+    "src/flask/helpers.py::flash",
+    "src/flask/helpers.py::get_flashed_messages"
+   ]
+  },
+  {
+   "query": "stream a response while keeping the request context",
+   "relevant": [
+    "src/flask/helpers.py::stream_with_context"
+   ]
+  },
+  {
+   "query": "start the development server",
+   "relevant": [
+    "src/flask/cli.py::run_command",
+    "src/flask/app.py::Flask.run"
+   ]
+  },
+  {
+   "query": "serialize dates and uuids to json",
+   "relevant": [
+    "src/flask/json/provider.py::_default",
+    "src/flask/json/provider.py::DefaultJSONProvider"
+   ]
+  },
+  {
+   "query": "render a template from a string",
+   "relevant": [
+    "src/flask/templating.py::render_template_string"
+   ]
+  },
+  {
+   "query": "print all registered routes",
+   "relevant": [
+    "src/flask/cli.py::routes_command"
+   ]
+  },
+  {
+   "query": "test client that keeps cookies between requests",
+   "relevant": [
+    "src/flask/testing.py::FlaskClient",
+    "src/flask/testing.py::FlaskClient.session_transaction"
+   ]
+  },
+  {
+   "query": "url_for",
+   "relevant": [
+    "src/flask/app.py::Flask.url_for",
+    "src/flask/helpers.py::url_for"
+   ]
+  }
+ ]
+}
