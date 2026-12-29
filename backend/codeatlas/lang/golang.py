@@ -27,7 +27,8 @@ class GoExtractor(Extractor):
             return UNKNOWN
         kind = node.type
         if kind in ("identifier", "type_identifier", "package_identifier", "field_identifier"):
-            return ["n", self.text(node)]
+            name = self.text(node)
+            return ["n" if self._is_local(name) else "o", name]
         if kind == "selector_expression":
             return ["a", self.expr(node.child_by_field_name("operand")), self.text(node.child_by_field_name("field"))]
         if kind == "qualified_type":
@@ -131,7 +132,7 @@ class GoExtractor(Extractor):
         decl = next((c for c in items if c.type == "parameter_declaration"), None)
         expr = self.expr(decl.child_by_field_name("type")) if decl is not None else UNKNOWN
         name = decl.child_by_field_name("name") if decl is not None else None
-        self._callable("method", node, expr[1] if expr[0] == "n" else "", self.text(name))
+        self._callable("method", node, expr[1] if expr[0] in ("n", "o") else "", self.text(name))
 
     def visit_type_declaration(self, node: Node) -> None:
         specs = [s for s in node.named_children if s.type in ("type_spec", "type_alias")]
@@ -188,6 +189,16 @@ class GoExtractor(Extractor):
                 if expr[0] != "x":
                     self.facts.symbols[idx].bases.append(expr)
                     self.ref("inherit", expr, m, idx)
+
+    def _is_local(self, name: str) -> bool:
+        """Declared so far in the enclosing functions. In ``store := store.New()`` the right-hand side is the package."""
+        idx = self.scope
+        while idx > 0:
+            sym = self.facts.symbols[idx]
+            if name in sym.vars:
+                return True
+            idx = sym.parent
+        return False
 
     # -- variables -------------------------------------------------------
 
@@ -255,7 +266,7 @@ class GoExtractor(Extractor):
     def visit_call_expression(self, node: Node) -> None:
         func, args = node.child_by_field_name("function"), node.child_by_field_name("arguments")
         expr = self.expr(func)
-        if expr[0] in ("n", "a"):
+        if expr[0] in ("n", "o", "a"):
             self.ref("call", expr, func, argc=args.named_child_count if args is not None else -1)
             self._visit_receiver(func)
         elif func is not None:
@@ -277,7 +288,7 @@ class GoExtractor(Extractor):
     def visit_composite_literal(self, node: Node) -> None:
         type_node = node.child_by_field_name("type")
         expr = self.expr(type_node)
-        if expr[0] in ("n", "a"):
+        if expr[0] in ("n", "o", "a"):
             self.ref("call", expr, type_node)
         elif type_node is not None:
             self.visit(type_node)

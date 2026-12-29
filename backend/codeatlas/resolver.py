@@ -19,6 +19,7 @@ What cannot be resolved is counted, not guessed.
 
 from __future__ import annotations
 
+import builtins
 import posixpath
 import re
 from collections import Counter, defaultdict
@@ -60,6 +61,32 @@ _COMMON = {
         "filter collect forEach length charAt substring split trim append close read write run call accept apply test compareTo "
         "getClass getName name values valueOf ordinal of build clear addAll keySet entrySet getKey getValue println print "
         "format matches replace indexOf startsWith endsWith".split()
+    ),
+}
+
+# Names that exist without an import. Knowing that `JSON` is not ours keeps
+# `JSON.parse(x)` from being matched to a repository method called parse.
+_BUILTINS = {
+    "python": frozenset(dir(builtins)) | {"__file__", "__name__"},
+    "js": frozenset(
+        "Array ArrayBuffer Atomics BigInt Blob Boolean Buffer Date Error EventSource File FileReader FormData Headers Infinity Intl "
+        "JSON Map Math NaN Number Object Promise Proxy Reflect RegExp Request Response Set String Symbol TextDecoder TextEncoder "
+        "TypeError RangeError URL URLSearchParams Uint8Array WeakMap WeakSet WebSocket Worker XMLHttpRequest alert clearInterval "
+        "clearTimeout console crypto customElements decodeURIComponent document encodeURIComponent fetch global globalThis history "
+        "isFinite isNaN localStorage location navigator parseFloat parseInt performance process queueMicrotask "
+        "requestAnimationFrame screen sessionStorage setImmediate setInterval setTimeout structuredClone window".split()
+    ),
+    "go": frozenset(
+        "append cap clear close complex copy delete error imag len make max min new panic print println real recover string bool byte "
+        "rune int int8 int16 int32 int64 uint uint8 uint16 uint32 uint64 uintptr float32 float64 complex64 complex128 any".split()
+    ),
+    # java.lang is always imported.
+    "java": frozenset(
+        "Appendable ArithmeticException AssertionError AutoCloseable Boolean Byte CharSequence Character Class ClassCastException "
+        "ClassLoader ClassNotFoundException Cloneable Comparable Double Enum Error Exception Float IllegalArgumentException "
+        "IllegalStateException IndexOutOfBoundsException Integer InterruptedException Iterable Long Math NullPointerException Number "
+        "NumberFormatException Object Override Process ProcessBuilder Record Runnable Runtime RuntimeException Short String "
+        "StringBuffer StringBuilder System Thread ThreadLocal Throwable UnsupportedOperationException Void".split()
     ),
 }
 
@@ -146,8 +173,10 @@ class Resolver:
         tag = expr[0]
         if tag == "n":
             return self.lookup(expr[1], path, scope, depth + 1, mode)
+        if tag == "o":
+            return self.module_scope(expr[1], path, depth + 1)
         if tag == "a":
-            base = self.eval(expr[1], path, scope, depth + 1)
+            base = self.eval(expr[1], path, scope, depth + 1, TYPE if mode == TYPE else VALUE)
             return self.member(base, expr[2], depth + 1, mode=mode) if base else None
         if tag == "c":
             func = self.eval(expr[1], path, scope, depth + 1, CALL)
@@ -223,7 +252,7 @@ class Resolver:
             hit = self.wildcard(path, imp, name, depth + 1)
             if hit is not None:
                 return hit
-        return None
+        return EXTERNAL if name in _BUILTINS[family] else None
 
     def wildcard(self, path: str, imp: Import, name: str, depth: int) -> Val | None:
         family = self.family[path]
@@ -277,6 +306,8 @@ class Resolver:
         wrapped = self._WRAPPER.match(text)
         if wrapped:
             return self.eval_type(wrapped.group(2).split(",")[0], path, scope, depth + 1) if depth < MAX_DEPTH else None
+        if text in ("any", "unknown", "Any", "typing.Any"):
+            return None  # says nothing, unlike a type from another package
         if "|" in text:
             parts = [p.strip() for p in text.split("|")]
             real = [p for p in parts if p not in ("None", "null", "undefined")]
@@ -512,7 +543,7 @@ class Resolver:
         externals: dict[str, Counter] = defaultdict(Counter)
 
         def add(src, dst, kind, conf, rule, line, candidates=1) -> None:
-            if src == dst and kind != "calls":
+            if src == dst and kind not in ("calls", "instantiates"):
                 return
             old = edges.get((src, dst, kind))
             if old is None:
@@ -566,8 +597,11 @@ class Resolver:
     _KINDS = {"inherit": "inherits", "implement": "implements", "decorate": "decorates", "use": "uses"}
 
     def _ref_edges(self, path, ref, add, stats) -> None:
-        is_call = ref.kind == "call"
-        val = self.eval(ref.expr, path, ref.scope, 0, CALL if is_call else VALUE)
+        is_call = ref.kind in ("call", "new")
+        mode = {"call": CALL, "new": TYPE}.get(ref.kind, VALUE)
+        val = self.eval(ref.expr, path, ref.scope, 0, mode)
+        if ref.expr == ["n", "cls"] and is_call and val is not None and val.tag == "inst":
+            val = Val("sym", val.path, val.idx, val.conf, "self")  # cls() in a classmethod
         if is_call:
             stats["calls"] += 1
         if val is not None and val.tag == "sym":

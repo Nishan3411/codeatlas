@@ -9,6 +9,7 @@ Expressions are small nested lists (JSON friendly) that keep only what name
 resolution needs:
 
     ["n", "login"]              a bare name
+    ["o", "store"]              a bare name known to be declared outside the function
     ["a", expr, "login"]        attribute access on expr
     ["c", expr]                 the result of calling expr
     ["t", "models.User"]        a value whose declared type is written that way
@@ -29,8 +30,9 @@ BUILTIN: Expr = ["e"]
 SELF: Expr = ["s"]
 SUPER: Expr = ["u"]
 
-# Bump when extraction output changes, so cached facts are not reused.
-EXTRACTOR_VERSION = 1
+# Bump when extraction output changes, so cached facts are not reused, or when the
+# resolver changes, so existing indexes are resolved again.
+EXTRACTOR_VERSION = 2
 
 
 @dataclass(slots=True)
@@ -67,7 +69,7 @@ class Import:
 @dataclass(slots=True)
 class Ref:
     scope: int  # symbol index the reference occurs in
-    kind: str  # call | inherit | implement | decorate | use
+    kind: str  # call | new | inherit | implement | decorate | use
     expr: Expr
     line: int
     argc: int = -1
@@ -106,12 +108,12 @@ def root_name(expr: Expr) -> str | None:
     """The leftmost bare name of an expression, if it has one."""
     while expr[0] in ("a", "c"):
         expr = expr[1]
-    return expr[1] if expr[0] == "n" else None
+    return expr[1] if expr[0] in ("n", "o") else None
 
 
 def expr_text(expr: Expr) -> str:
     tag = expr[0]
-    if tag in ("n", "t"):
+    if tag in ("n", "o", "t"):
         return expr[1]
     if tag == "a":
         return f"{expr_text(expr[1])}.{expr[2]}"

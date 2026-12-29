@@ -28,7 +28,7 @@ norecursedirs = ["fixtures"]
 [tool.ruff]
 line-length = 120
 target-version = "py312"
-extend-exclude = ["backend/tests/fixtures", "data"]
+extend-exclude = ["eval/callgraph", "data"]
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "UP", "B", "S", "RUF100"]

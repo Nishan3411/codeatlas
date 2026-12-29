@@ -1,0 +1,103 @@
+{
+ "go": {
+  "levels": {
+   "exact": [
+    14,
+    14
+   ],
+   "import": [
+    13,
+    13
+   ],
+   "name": [
+    0,
+    1
+   ]
+  },
+  "labelled": 29,
+  "found": 27,
+  "wrong": [
+   "cmd/server/main.go:24 -> internal/store/store.go::Store.Load [name]"
+  ],
+  "missed": [
+   "cmd/server/main.go:30 -> internal/store/store.go::Cached",
+   "internal/auth/auth.go:24 -> internal/auth/auth.go::allow"
+  ]
+ },
+ "java": {
+  "levels": {
+   "exact": [
+    11,
+    11
+   ],
+   "import": [
+    13,
+    13
+   ],
+   "name": [
+    0,
+    0
+   ]
+  },
+  "labelled": 26,
+  "found": 24,
+  "wrong": [],
+  "missed": [
+   "com/acme/app/Service.java:22 -> com/acme/app/Service.java::Service.find",
+   "com/acme/store/MemoryStore.java:11 -> com/acme/store/MemoryStore.java::MemoryStore"
+  ]
+ },
+ "python": {
+  "levels": {
+   "exact": [
+    20,
+    20
+   ],
+   "import": [
+    22,
+    22
+   ],
+   "name": [
+    4,
+    7
+   ]
+  },
+  "labelled": 49,
+  "found": 46,
+  "wrong": [
+   "shop/cart.py:44 -> shop/cart.py::Cart.total [name]",
+   "shop/payments/gateway.py:29 -> shop/cart.py::Item.total [name]",
+   "tools/report.py:26 -> shop/cart.py::Item.total [name]"
+  ],
+  "missed": [
+   "shop/storage/repo.py:15 -> shop/cart.py::Cart.first",
+   "tools/report.py:23 -> shop/cart.py::Cart.add",
+   "tools/report.py:25 -> shop/cart.py::Cart.total"
+  ]
+ },
+ "typescript": {
+  "levels": {
+   "exact": [
+    12,
+    12
+   ],
+   "import": [
+    19,
+    19
+   ],
+   "name": [
+    3,
+    4
+   ]
+  },
+  "labelled": 36,
+  "found": 34,
+  "wrong": [
+   "src/ui/App.tsx:32 -> src/lib/store.ts::Base.load [name]"
+  ],
+  "missed": [
+   "src/ui/App.tsx:25 -> src/ui/Row.tsx::Row",
+   "src/ui/App.tsx:30 -> src/lib/dates.ts::parse"
+  ]
+ }
+}

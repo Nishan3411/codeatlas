@@ -109,8 +109,17 @@ class JavaScriptExtractor(Extractor):
                 self._bind_pattern(pattern, idx)
             self.in_scope(idx, type_node, p.child_by_field_name("value"))
 
-    def _bind_pattern(self, node: Node, scope: int | None = None) -> None:
-        if node.type in ("identifier", "shorthand_property_identifier_pattern"):
+    def _bind_pattern(self, node: Node, scope: int | None = None, source: Expr = UNKNOWN) -> None:
+        """Bind every name in a destructuring pattern. ``source`` is what is being taken apart, when known."""
+        if source[0] != "x" and node.type == "object_pattern":
+            for child in node.named_children:
+                key = child.child_by_field_name("key") if child.type == "pair_pattern" else child
+                value = child.child_by_field_name("value") if child.type == "pair_pattern" else child
+                if value is not None and value.type in ("identifier", "shorthand_property_identifier_pattern"):
+                    self.bind(self.text(value), ["a", source, self.text(key)], scope)
+                else:
+                    self._bind_pattern(child, scope)
+        elif node.type in ("identifier", "shorthand_property_identifier_pattern"):
             self.bind(self.text(node), UNKNOWN, scope)
         elif node.type == "pair_pattern":
             value = node.child_by_field_name("value")
@@ -325,7 +334,7 @@ class JavaScriptExtractor(Extractor):
             self._bind_require(name, required, node)
             return
         if name.type != "identifier":
-            self._bind_pattern(name)
+            self._bind_pattern(name, source=self.expr(value) if value is not None else UNKNOWN)
             if value is not None:
                 self.visit(value)
             return

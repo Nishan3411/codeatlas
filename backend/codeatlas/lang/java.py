@@ -239,7 +239,7 @@ class JavaExtractor(Extractor):
     def visit_object_creation_expression(self, node: Node) -> None:
         type_node = node.child_by_field_name("type")
         if type_node is not None:
-            self.ref("call", self.expr(type_node), type_node)
+            self.ref("new", self.expr(type_node), type_node)
             self._type_arguments(type_node, self.scope)
         self.visit_field(node, "arguments")
         for c in node.named_children:

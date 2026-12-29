@@ -16,6 +16,7 @@ from .repository import Repository, brief
 from .store.graph import CONFIDENCE_NAMES, GraphEdge
 
 CONTAINERS = {"class", "interface", "object", "enum", "module"}
+CONSTRUCTORS = {"__init__", "__new__", "constructor"}
 
 
 @dataclass(slots=True)
@@ -40,7 +41,7 @@ def analyse(
 ) -> dict:
     targets = list(dict.fromkeys(targets))
     seeds = list(dict.fromkeys(s for t in targets for s in seeds_for(repo, t)))
-    incoming = _IncomingEdges(repo, seeds)
+    incoming = _IncomingEdges(repo)
     reached: dict[int, Reached] = {}
     truncated = False
     for level in range(2, min_confidence - 1, -1):
@@ -71,24 +72,33 @@ def analyse(
 class _IncomingEdges:
     """Fetches each node's dependents once, across the three searches."""
 
-    def __init__(self, repo: Repository, seeds: list[int]):
+    def __init__(self, repo: Repository):
         self.repo = repo
         self.cache: dict[int, list[GraphEdge]] = {}
         self.modules: dict[int, bool] = {}
-        self.dispatch = self._dynamic_dispatch(seeds)
 
-    def _dynamic_dispatch(self, seeds: list[int]) -> dict[int, list[GraphEdge]]:
-        """A call to Base.run may land in the Sub.run that is being changed."""
-        up = self.repo.graph.outgoing(seeds, ["overrides"])
+    def _implied(self, nodes: list[int]) -> list[GraphEdge]:
+        """Calls that reach a node without naming it.
+
+        ``Base.run()`` may land in an overriding ``Sub.run``, and ``Repo()``
+        runs ``Repo.__init__`` although the reference points at the class.
+        """
+        out = []
         by_base = defaultdict(list)
-        for e in up:
+        for e in self.repo.graph.outgoing(nodes, ["overrides"]):
             by_base[e.dst].append(e.src)
-        out = defaultdict(list)
         for call in self.repo.graph.incoming(list(by_base), ["calls"]):
             for sub in by_base[call.dst]:
-                out[sub].append(
-                    GraphEdge(call.src, sub, "may-call", 0, "dynamic-dispatch", call.lines, call.candidates)
-                )
+                out.append(GraphEdge(call.src, sub, "may-call", 0, "dynamic-dispatch", call.lines, call.candidates))
+
+        by_class = defaultdict(list)
+        for sid, sym in self.repo.symbols(nodes).items():
+            owner = sym["qualname"].split(".")[-2:-1]
+            if sym["kind"] == "method" and (sym["name"] in CONSTRUCTORS or owner == [sym["name"]]):
+                by_class[sym["parent_id"]].append(sid)
+        for new in self.repo.graph.incoming(list(by_class), ["instantiates"]):
+            for init in by_class[new.dst]:
+                out.append(GraphEdge(new.src, init, new.kind, new.confidence, "runs-constructor", new.lines, 1))
         return out
 
     def is_module(self, node: int) -> bool:
@@ -100,8 +110,8 @@ class _IncomingEdges:
     def of(self, nodes: list[int]):
         missing = [n for n in nodes if n not in self.cache]
         for n in missing:
-            self.cache[n] = list(self.dispatch.get(n, ()))
-        for e in self.repo.graph.incoming(missing):
+            self.cache[n] = []
+        for e in [*self.repo.graph.incoming(missing), *(self._implied(missing) if missing else ())]:
             self.cache[e.dst].append(e)
         unseen = [e.src for n in missing for e in self.cache[n] if e.src not in self.modules]
         for sid, sym in self.repo.symbols(list(set(unseen))).items():
