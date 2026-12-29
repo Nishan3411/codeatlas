@@ -28,6 +28,7 @@ norecursedirs = ["fixtures"]
 [tool.ruff]
 line-length = 120
 target-version = "py312"
+src = ["backend"]
 extend-exclude = ["eval/callgraph", "data"]
 
 [tool.ruff.lint]
@@ -42,4 +43,4 @@ ignore = [
 
 [tool.ruff.lint.per-file-ignores]
 "backend/tests/*" = ["S"]
-"eval/*" = ["S"]
+"eval/*" = ["S", "E402"] # scripts put backend on sys.path first

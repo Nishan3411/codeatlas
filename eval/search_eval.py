@@ -15,8 +15,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "backend"))
 
-from codeatlas.repository import Repository  # noqa: E402
-from codeatlas.search.engine import SearchEngine  # noqa: E402
+from codeatlas.repository import Repository
+from codeatlas.search.engine import SearchEngine
 
 
 def evaluate(db: Path, queries: list[dict], embedder: str, models: Path, verbose: bool = False) -> dict:

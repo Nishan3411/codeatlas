@@ -20,10 +20,10 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent
 sys.path.insert(0, str(ROOT.parent / "backend"))
 
-from codeatlas.ingest.scan import scan  # noqa: E402
-from codeatlas.lang import extract  # noqa: E402
-from codeatlas.paths import is_test_path  # noqa: E402
-from codeatlas.resolver import Resolver  # noqa: E402
+from codeatlas.ingest.scan import scan
+from codeatlas.lang import extract
+from codeatlas.paths import is_test_path
+from codeatlas.resolver import Resolver
 
 LABEL = re.compile(r"(?:#|//) -> (.+?)\s*$")
 JAVA_ROOT = "src/main/java/"
