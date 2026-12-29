@@ -1,0 +1,83 @@
+{
+ "machine": "Darwin arm64, 10 cores",
+ "load_average_before": [
+  22.4,
+  28.0,
+  30.0
+ ],
+ "embedder": "onnx",
+ "index_cold": {
+  "seconds": 465.84,
+  "cpu_seconds": 720.63,
+  "peak_mb": 1158
+ },
+ "index_unchanged": {
+  "seconds": 1.49,
+  "cpu_seconds": 0.96,
+  "peak_mb": 154
+ },
+ "index_one_file_changed": {
+  "seconds": 4.91,
+  "cpu_seconds": 2.7,
+  "peak_mb": 238
+ },
+ "database_mb": 19.0,
+ "files": 970,
+ "lines": 120643,
+ "symbols": 7587,
+ "vectors": 7424,
+ "edges": 22588,
+ "phases": {
+  "parse": 0.02,
+  "resolve": 2.647,
+  "embed": 0.197,
+  "total": 2.9
+ },
+ "search_lexical": {
+  "n": 40,
+  "p50_ms": 6.1,
+  "p95_ms": 25.5,
+  "max_ms": 47.3
+ },
+ "search_semantic": {
+  "n": 40,
+  "p50_ms": 14.2,
+  "p95_ms": 61.5,
+  "max_ms": 183.1
+ },
+ "search_hybrid": {
+  "n": 40,
+  "p50_ms": 27.9,
+  "p95_ms": 164.8,
+  "max_ms": 277.8
+ },
+ "impact": {
+  "n": 200,
+  "p50_ms": 2.8,
+  "p95_ms": 38.8,
+  "max_ms": 194.7
+ },
+ "ask": {
+  "n": 45,
+  "p50_ms": 35.3,
+  "p95_ms": 116.4,
+  "max_ms": 171.5
+ },
+ "architecture": {
+  "n": 10,
+  "p50_ms": 66.9,
+  "p95_ms": 115.3,
+  "max_ms": 164.4
+ },
+ "docs_overview": {
+  "n": 10,
+  "p50_ms": 90.2,
+  "p95_ms": 114.0,
+  "max_ms": 151.6
+ },
+ "load_average_after": [
+  46.0,
+  52.6,
+  42.2
+ ]
+}
