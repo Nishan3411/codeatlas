@@ -141,7 +141,7 @@ function AnswerPage({ answer }: { answer: Answer }) {
                 </div>
                 <div>
                   <dd>{answer.impact.summary.dependents}</dd>
-                  <dt>functions and classes</dt>
+                  <dt>dependents</dt>
                 </div>
               </dl>
               {target && (

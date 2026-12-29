@@ -1,0 +1,131 @@
+{
+  "name": "codeatlas",
+  "displayName": "CodeAtlas",
+  "description": "Search code by meaning, explain a symbol and see what a change would affect, using a CodeAtlas server.",
+  "version": "0.1.0",
+  "publisher": "nishan3411",
+  "license": "MIT",
+  "private": true,
+  "engines": {
+    "vscode": "^1.90.0"
+  },
+  "categories": [
+    "Other"
+  ],
+  "keywords": [
+    "code search",
+    "call graph",
+    "impact analysis"
+  ],
+  "main": "./dist/src/extension.js",
+  "activationEvents": [],
+  "capabilities": {
+    "untrustedWorkspaces": {
+      "supported": true
+    },
+    "virtualWorkspaces": false
+  },
+  "contributes": {
+    "commands": [
+      {
+        "command": "codeatlas.search",
+        "title": "Search Code",
+        "category": "CodeAtlas"
+      },
+      {
+        "command": "codeatlas.explain",
+        "title": "Explain Symbol",
+        "category": "CodeAtlas"
+      },
+      {
+        "command": "codeatlas.impact",
+        "title": "Show Impact of Changing Symbol",
+        "category": "CodeAtlas"
+      },
+      {
+        "command": "codeatlas.ask",
+        "title": "Ask a Question About the Code",
+        "category": "CodeAtlas"
+      },
+      {
+        "command": "codeatlas.pickRepository",
+        "title": "Choose Repository",
+        "category": "CodeAtlas"
+      },
+      {
+        "command": "codeatlas.setToken",
+        "title": "Set Access Token",
+        "category": "CodeAtlas"
+      }
+    ],
+    "menus": {
+      "editor/context": [
+        {
+          "command": "codeatlas.explain",
+          "group": "navigation@90",
+          "when": "resourceScheme == file && resourceExtname =~ /^\\.(py|pyi|js|jsx|mjs|cjs|ts|tsx|mts|cts|go|java)$/"
+        },
+        {
+          "command": "codeatlas.impact",
+          "group": "navigation@91",
+          "when": "resourceScheme == file && resourceExtname =~ /^\\.(py|pyi|js|jsx|mjs|cjs|ts|tsx|mts|cts|go|java)$/"
+        }
+      ]
+    },
+    "views": {
+      "explorer": [
+        {
+          "id": "codeatlas.impact",
+          "name": "CodeAtlas Impact",
+          "when": "codeatlas.hasImpact"
+        }
+      ]
+    },
+    "configuration": {
+      "title": "CodeAtlas",
+      "properties": {
+        "codeatlas.serverUrl": {
+          "type": "string",
+          "default": "http://127.0.0.1:7300",
+          "scope": "machine",
+          "description": "Address of the CodeAtlas server. The access token is sent to this address, so a workspace cannot change it."
+        },
+        "codeatlas.repository": {
+          "type": "string",
+          "default": "",
+          "scope": "resource",
+          "description": "Id of the repository on the server. Leave empty to match it by folder path or git remote."
+        },
+        "codeatlas.impactDepth": {
+          "type": "number",
+          "default": 5,
+          "minimum": 1,
+          "maximum": 10,
+          "description": "How many steps of callers to follow."
+        },
+        "codeatlas.weakestReference": {
+          "type": "string",
+          "enum": [
+            "name",
+            "import",
+            "exact"
+          ],
+          "default": "name",
+          "description": "Weakest reference to follow. Name-only references are guesses, and are marked as such."
+        }
+      }
+    }
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "build": "node -e \"fs.rmSync('dist',{recursive:true,force:true})\" && tsc",
+    "test": "npm run build && node --test \"dist/test/*.test.js\"",
+    "package": "npm run build && vsce package --no-dependencies --allow-missing-repository"
+  },
+  "devDependencies": {
+    "@types/node": "^24.19.5",
+    "@types/vscode": "~1.90.0",
+    "@vscode/vsce": "^4.1.1",
+    "typescript": "^6.0.3"
+  }
+}
