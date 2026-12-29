@@ -229,7 +229,7 @@ docs/                architecture and deployment
 - In Java, overloads with the same number of arguments can be confused.
 - The local answers say where and what, not why. The Claude path has been tested against a simulated API only, not the real one.
 - The labels of all evaluations come from an AI agent, and the search set covers one repository.
-- The Docker files have not been built yet, and the VS Code extension has not been run inside the editor.
+- The container has been built and run on linux/arm64 only. The VS Code extension has not been run inside the editor.
 - Repositories above 500 MB or 20,000 source files are refused by default. The largest one indexed so far has 120,000 lines.
 - One shared access token, no user accounts. See the list in [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md#before-real-use).
 

@@ -1,5 +1,5 @@
 # syntax=docker/dockerfile:1
-# Not yet built or tested: Docker was not available on the machine where this was written.
+# Built and run once with Docker 29.5 on linux/arm64 (Colima), 30 December 2026.
 
 FROM node:24-slim@sha256:57701ab7c5e907b8a28c043c4ae5dad66156fc2016bc05602f07d688cf2c0202 AS web
 WORKDIR /src

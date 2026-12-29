@@ -7,7 +7,7 @@ All state is in one folder of SQLite files. There is no other service to run.
 |---|---|
 | Local run, settings, restart, shutdown, backup and restore | Run on macOS (arm64), Python 3.12 |
 | Requests as a TLS proxy would forward them (Host, Origin, token) | Checked with curl against the real server |
-| `Dockerfile` and `docker-compose.yml` | Not yet built or tested |
+| `Dockerfile` and `docker-compose.yml` | Built and run on linux/arm64: health check, token, indexing a GitHub repository, restart with data kept. Not tried on linux/amd64 |
 | Caddy and nginx examples | Not run |
 
 ## Local run
@@ -122,7 +122,7 @@ There are no schema migrations yet. If a release changes the tables, its notes m
 
 This has run on one developer's machine only. Before other people depend on it:
 
-- **Build and test the image.** It has not been built yet.
+- **Test the image on your platform.** It has been run on linux/arm64 only.
 - **Decide who may see what.** There is one shared token and no user accounts. Whoever has it can read every indexed repository,
   add repositories and delete them.
 - **Consider the git token.** With `CODEATLAS_GIT_TOKEN` set, every user of the server can index any repository which that token can
