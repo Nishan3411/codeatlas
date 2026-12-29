@@ -1,0 +1,13 @@
+*
+!pyproject.toml
+!requirements.txt
+!LICENSE
+!backend/codeatlas
+!frontend
+**/__pycache__
+frontend/node_modules
+frontend/.next
+frontend/out
+frontend/tests
+**/.env*
+**/.DS_Store

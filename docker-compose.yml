@@ -1,0 +1,31 @@
+# Not yet built or tested: Docker was not available on the machine where this was written.
+services:
+  codeatlas:
+    build: .
+    image: codeatlas:0.1.0
+    init: true
+    restart: unless-stopped
+    ports:
+      # Published on this machine only. Put a TLS proxy in front for anything else, see docs/DEPLOYMENT.md.
+      - "127.0.0.1:${CODEATLAS_PORT:-7300}:7300"
+    environment:
+      CODEATLAS_ACCESS_TOKEN: ${CODEATLAS_ACCESS_TOKEN:?set it in .env, for example with openssl rand -hex 32}
+      CODEATLAS_ALLOWED_HOSTS: ${CODEATLAS_ALLOWED_HOSTS:-127.0.0.1,localhost}
+      CODEATLAS_GIT_HOSTS: ${CODEATLAS_GIT_HOSTS:-github.com,gitlab.com,bitbucket.org,codeberg.org}
+      CODEATLAS_GIT_TOKEN: ${CODEATLAS_GIT_TOKEN:-}
+      CODEATLAS_MAX_REPO_MB: ${CODEATLAS_MAX_REPO_MB:-500}
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      CODEATLAS_LLM_MODEL: ${CODEATLAS_LLM_MODEL:-claude-opus-5-6}
+    volumes:
+      - codeatlas-data:/data
+    read_only: true
+    tmpfs:
+      - /tmp:size=64m
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 2g
+    pids_limit: 256
+    stop_grace_period: 20s
+
+volumes:
+  codeatlas-data:
