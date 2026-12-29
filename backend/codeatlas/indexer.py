@@ -2,9 +2,9 @@
 
 Parsing and embedding are per file and cached by content hash. Resolution is
 repository-wide and always re-run in full when anything changed, because one
-edited export can change what references in untouched files point at. It is
-cheap enough (well under a second for 100k lines) that an incremental resolver
-would be complexity without a benefit.
+edited export can change what references in untouched files point at. It takes
+one or two seconds for 120k lines, too little to pay for the complexity of an
+incremental resolver.
 
 Everything happens in one SQLite transaction. Readers keep seeing the previous
 index until the commit, and a crash leaves that previous index intact.
