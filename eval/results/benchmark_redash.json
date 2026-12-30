@@ -1,25 +1,25 @@
 {
  "machine": "Darwin arm64, 10 cores",
  "load_average_before": [
-  24.9,
-  29.2,
-  30.6
+  2.4,
+  4.6,
+  4.0
  ],
  "embedder": "static",
  "index_cold": {
-  "seconds": 10.73,
-  "cpu_seconds": 9.8,
-  "peak_mb": 222
+  "seconds": 2.34,
+  "cpu_seconds": 3.33,
+  "peak_mb": 218
  },
  "index_unchanged": {
-  "seconds": 1.37,
-  "cpu_seconds": 0.9,
+  "seconds": 0.22,
+  "cpu_seconds": 0.18,
   "peak_mb": 177
  },
  "index_one_file_changed": {
-  "seconds": 2.58,
-  "cpu_seconds": 2.12,
-  "peak_mb": 210
+  "seconds": 0.55,
+  "cpu_seconds": 0.55,
+  "peak_mb": 211
  },
  "database_mb": 16.0,
  "files": 970,
@@ -28,56 +28,56 @@
  "vectors": 7424,
  "edges": 22588,
  "phases": {
-  "parse": 0.024,
-  "resolve": 1.754,
-  "embed": 0.045,
-  "total": 1.847
+  "parse": 0.007,
+  "resolve": 0.345,
+  "embed": 0.013,
+  "total": 0.371
  },
  "search_lexical": {
   "n": 40,
-  "p50_ms": 3.8,
-  "p95_ms": 6.6,
-  "max_ms": 8.6
+  "p50_ms": 1.1,
+  "p95_ms": 2.1,
+  "max_ms": 2.7
  },
  "search_semantic": {
   "n": 40,
-  "p50_ms": 2.2,
-  "p95_ms": 3.2,
-  "max_ms": 3.6
+  "p50_ms": 0.5,
+  "p95_ms": 0.5,
+  "max_ms": 0.7
  },
  "search_hybrid": {
   "n": 40,
-  "p50_ms": 7.1,
-  "p95_ms": 14.9,
-  "max_ms": 21.6
+  "p50_ms": 1.7,
+  "p95_ms": 3.0,
+  "max_ms": 3.6
  },
  "impact": {
   "n": 200,
-  "p50_ms": 1.8,
-  "p95_ms": 10.2,
-  "max_ms": 77.5
+  "p50_ms": 0.4,
+  "p95_ms": 2.3,
+  "max_ms": 18.6
  },
  "ask": {
   "n": 45,
-  "p50_ms": 10.5,
-  "p95_ms": 36.1,
-  "max_ms": 67.4
+  "p50_ms": 2.3,
+  "p95_ms": 7.1,
+  "max_ms": 8.2
  },
  "architecture": {
   "n": 10,
-  "p50_ms": 38.4,
-  "p95_ms": 57.0,
-  "max_ms": 82.8
+  "p50_ms": 7.9,
+  "p95_ms": 8.2,
+  "max_ms": 10.2
  },
  "docs_overview": {
   "n": 10,
-  "p50_ms": 62.8,
-  "p95_ms": 89.4,
-  "max_ms": 92.7
+  "p50_ms": 16.6,
+  "p95_ms": 17.0,
+  "max_ms": 17.8
  },
  "load_average_after": [
-  24.0,
-  28.8,
-  30.4
+  2.3,
+  4.5,
+  4.0
  ]
 }

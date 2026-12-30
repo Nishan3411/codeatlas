@@ -81,7 +81,7 @@ Three decisions matter more than the rest:
 - **Not guessing common names.** With an unknown receiver, `x.get()` or `x.close()` produces no edge at all. Such calls are counted as
   unresolved and shown in the statistics.
 - **Resolving again in full.** One changed export can alter what references in untouched files mean. A full pass over 120,000 lines
-  takes one to two seconds, so an incremental resolver would add complexity and a class of subtle bugs for little gain.
+  takes about a third of a second, so an incremental resolver would add complexity and a class of subtle bugs for little gain.
 
 What it does not model: values passed through containers and callbacks, conditional types, monkey patching, reflection,
 decorators that replace a function, and overload resolution by argument type in Java (only the number of arguments counts).

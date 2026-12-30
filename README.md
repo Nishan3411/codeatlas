@@ -127,7 +127,7 @@ See [vscode-extension/README.md](vscode-extension/README.md). Build it with `npm
   wrong. Here each edge carries its level, a path is as certain as its weakest edge, and you choose how far to trust.
 - **Unknown calls are counted, not guessed.** `x.get()` with an unknown `x` produces no edge, however many `get` methods exist.
 - **Incremental parsing, full resolution.** Parsing and embedding are cached by content hash. Name resolution always runs in full, because one changed
-  export can alter references in files that did not change. It takes one to two seconds for 120,000 lines.
+  export can alter references in files that did not change. It takes about a third of a second for 120,000 lines.
 - **The source is in the index.** The server never opens repository files while answering, so requests cannot reach other files, and
   citations always match what was analysed. The cost is an index that is as confidential as the code.
 - **SQLite and an exact vector scan instead of a graph and a vector database.** Both sit behind small interfaces. At this size they answer
@@ -145,7 +145,7 @@ uv pip install --python .venv/bin/python -r requirements-dev.txt
 ```
 
 All measurements were made on a MacBook with an Apple M5, 10 cores and 16 GB, on Redash at commit `9c5f14b` unless stated otherwise.
-The machine was also running other builds (load average about 25), so times are higher than on an idle one.
+Speed was measured with nothing else heavy running.
 Raw results are in [eval/results](eval/results).
 
 ### Speed
@@ -154,19 +154,19 @@ Raw results are in [eval/results](eval/results).
 
 | Indexing 970 files, 120,639 lines | Time | Peak memory |
 |---|---|---|
-| From nothing | 10.73 s | 222 MB |
-| Nothing changed | 1.37 s | 177 MB |
-| One file changed | 2.58 s | 210 MB |
+| From nothing | 2.34 s | 218 MB |
+| Nothing changed | 0.22 s | 177 MB |
+| One file changed | 0.55 s | 211 MB |
 
-Repeated runs from nothing took between 7.5 and 15.7 seconds, depending on what else the machine was doing. Cloning is not included. The index is
+Two more runs from nothing took 2.21 seconds each. On a busy machine it was 7.5 to 15.7 seconds. Cloning is not included. The index is
 16 MB.
 
 | Query, without HTTP | Median | 95th percentile |
 |---|---|---|
-| Hybrid search, 40 questions | 7.1 ms | 14.9 ms |
-| Impact of a symbol, 200 random symbols | 1.8 ms | 10.2 ms |
-| Local answer to a question, 45 runs | 10.5 ms | 36.1 ms |
-| Architecture map, whole repository | 38.4 ms | 57.0 ms |
+| Hybrid search, 40 questions | 1.7 ms | 3.0 ms |
+| Impact of a symbol, 200 random symbols | 0.4 ms | 2.3 ms |
+| Local answer to a question, 45 runs | 2.3 ms | 7.1 ms |
+| Architecture map, whole repository | 7.9 ms | 8.2 ms |
 
 ### Call graph
 
@@ -209,8 +209,8 @@ were chosen on a separate set for Flask, and the Redash set was scored once.
 `python eval/search_eval.py --db <index> --queries eval/queries_test_redash.json`
 
 Merging words and meaning helps the small default model. With the stronger model it does not: meaning alone is about as good.
-That model ranks clearly better, but indexing Redash took 466 seconds instead of 11 (253 in an earlier, quieter run) and 1,158 MB of memory
-instead of 222. To use it, install `requirements-onnx.txt`, run `models pull onnx` and set `CODEATLAS_EMBEDDER=onnx`.
+That model ranks clearly better, but indexing Redash took 52 seconds instead of 2.3 and 1,155 MB of memory
+instead of 218. To use it, install `requirements-onnx.txt`, run `models pull onnx` and set `CODEATLAS_EMBEDDER=onnx`.
 
 ## Project layout
 
