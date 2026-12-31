@@ -56,7 +56,7 @@ export function Markdown({ source }: { source: string }) {
           if (b.lang !== "mermaid") return <div key={i}>{pre}</div>;
           return (
             <details key={i} className="diagram-source">
-              <summary>Mermaid source of the component diagram (drawn in the Map view)</summary>
+              <summary>Mermaid source of the component diagram (drawn on the Architecture page)</summary>
               <CopyButton text={b.text} />
               {pre}
             </details>

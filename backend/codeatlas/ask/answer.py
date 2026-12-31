@@ -16,6 +16,7 @@ from ..docs import first_sentence
 from ..repository import Repository, brief
 from ..search.engine import SearchEngine
 from ..search.tokens import split_identifier
+from ..store.graph import CONFIDENCE_NAMES
 from .evidence import Citation, Ledger, Section
 from .question import Question, understand
 
@@ -133,7 +134,9 @@ def local_answer(repo: Repository, ev: Evidence) -> dict:
         sections.append(_where(repo, ledger, ev))
     if "explain" in ev.question.intents or ("locate" in ev.question.intents and ev.impact is None):
         sections.append(_how(repo, ledger, ev))
-    if ev.impact is not None:
+    if ev.question.about_users and ev.question.anchors:
+        sections += _users(repo, ledger, ev)
+    elif ev.impact is not None:
         sections += _affected(ledger, ev.impact)
     return _package(ev, [s for s in sections if s.statements], ledger, "local")
 
@@ -186,6 +189,28 @@ def _how(repo: Repository, ledger: Ledger, ev: Evidence) -> Section:
                 "exact" if e.confidence == 2 else "import",
             )
     return section
+
+
+def _users(repo: Repository, ledger: Ledger, ev: Evidence) -> list[Section]:
+    """Every place that refers to what was named: use before mere imports, the certain ones first."""
+    code, tests = Section("Who uses it"), Section("Tests that use it")
+    ids = [s["id"] for s in ev.question.anchors]
+    names = {s["id"]: s for s in ev.question.anchors}
+    edges = [e for e in repo.graph.incoming(ids) if e.src not in names]
+    users = repo.symbols([e.src for e in edges])
+    edges.sort(key=lambda e: (e.kind == "imports", -e.confidence, users[e.src]["path"], e.lines[0]))
+    for e in edges:
+        user, section = users[e.src], tests if users[e.src]["is_test"] else code
+        if len(section.statements) >= (8 if user["is_test"] else MAX_AFFECTED):
+            continue
+        who = f"`{user['path']}`" if user["kind"] == "module" else f"`{user['qualname']}` in `{user['path']}`"
+        ledger.add(
+            section,
+            f"{who} {RELATION_TEXT.get(e.kind, 'uses')} `{names[e.dst]['qualname']}`.",
+            [_reference(ledger, user["path"], e.lines, names[e.dst]["name"])],
+            CONFIDENCE_NAMES[e.confidence],
+        )
+    return [code, tests]
 
 
 def _reference(ledger: Ledger, path: str, lines, name: str) -> Citation | None:

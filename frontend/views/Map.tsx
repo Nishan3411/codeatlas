@@ -2,42 +2,71 @@
 
 import { useMemo } from "react";
 import { Chart, type ChartEdge, type ChartNode } from "@/components/Chart";
+import { Galaxy } from "@/components/Galaxy";
 import type { ViewProps } from "@/components/Shell";
-import { CopyButton, Empty, Load, plural } from "@/components/ui";
+import { CopyButton, Empty, Head, Load, plural, Segmented } from "@/components/ui";
 import { query, useApi } from "@/lib/api";
 import { To, useNav } from "@/lib/nav";
-import type { Architecture } from "@/lib/types";
+import type { Architecture, GalaxyData } from "@/lib/types";
 
 export function MapView({ base, repo }: ViewProps) {
   const nav = useNav();
   const prefix = nav.get("prefix") ?? "";
   const tests = nav.get("tests") === "true";
-  const graph = useApi<Architecture>(`${base}/architecture${query({ prefix, tests })}`);
+  const as = nav.get("as") === "galaxy" ? "galaxy" : "folders";
+  const graph = useApi<Architecture>(as === "folders" ? `${base}/architecture${query({ prefix, tests })}` : null);
+  const sky = useApi<GalaxyData>(as === "galaxy" ? `${base}/galaxy` : null);
   const parts = prefix ? prefix.split("/") : [];
+  const keep = { view: "map" as const, tests: tests ? "true" : null };
   return (
     <div className="map">
-      <div className="map-head">
-        <nav aria-label="Folder" className="crumbs">
-          <To place={{ view: "map", tests: tests ? "true" : null }} aria-current={prefix ? undefined : "page"}>
-            {repo.name}
-          </To>
-          {parts.map((part, i) => {
-            const at = parts.slice(0, i + 1).join("/");
-            return (
-              <To key={at} place={{ view: "map", prefix: at, tests: tests ? "true" : null }} aria-current={at === prefix ? "page" : undefined}>
-                {part}
-              </To>
-            );
-          })}
-        </nav>
-        <label className="check">
-          <input type="checkbox" checked={tests} onChange={(e) => nav.replace({ view: "map", prefix, tests: e.target.checked ? "true" : null })} />
-          Include test code
-        </label>
-      </div>
-      <Load from={graph} label="Drawing the map">
-        {(data) => (data.nodes.length ? <Sheet data={data} tests={tests} /> : <Empty title="No source files here" />)}
-      </Load>
+      <Head
+        title="Architecture"
+        actions={
+          <>
+            <label className="check">
+              <input type="checkbox" checked={tests} onChange={(e) => nav.replace(nav.here({ tests: e.target.checked ? "true" : null }))} />
+              Include test code
+            </label>
+            <Segmented
+              hide
+              label="Picture"
+              value={as}
+              onChange={(v) => nav.replace({ ...keep, as: v === "galaxy" ? v : null })}
+              options={[
+                { value: "folders", label: "Folders" },
+                { value: "galaxy", label: "Every file" },
+              ]}
+            />
+          </>
+        }
+      >
+        {as === "folders" ? "An arrow points from the code that refers to the code it needs. Open a folder to look inside." : "Folders lie along two arms. The one that the others need most is in the middle. Drag to turn it."}
+      </Head>
+      {as === "galaxy" ? (
+        <Load from={sky} label="Placing the files">
+          {(data) => <Galaxy data={data} tests={tests} />}
+        </Load>
+      ) : (
+        <>
+          <nav aria-label="Folder" className="crumbs">
+            <To place={keep} aria-current={prefix ? undefined : "page"}>
+              {repo.name}
+            </To>
+            {parts.map((part, i) => {
+              const at = parts.slice(0, i + 1).join("/");
+              return (
+                <To key={at} place={{ ...keep, prefix: at }} aria-current={at === prefix ? "page" : undefined}>
+                  {part}
+                </To>
+              );
+            })}
+          </nav>
+          <Load from={graph} label="Drawing the map">
+            {(data) => (data.nodes.length ? <Sheet data={data} tests={tests} /> : <Empty title="No source files here" />)}
+          </Load>
+        </>
+      )}
     </div>
   );
 }
@@ -81,10 +110,10 @@ function Sheet({ data, tests }: { data: Architecture; tests: boolean }) {
       <Chart nodes={nodes} edges={edges} label="Dependency map. The table below lists the same dependencies." />
       <div className="map-notes">
         <p>
-          An arrow points from the code that refers to the code it needs, with the number of references beside it.{" "}
+          The number on an arrow counts references.{" "}
           {back > 0 && (
             <>
-              <span className="cycle-key" /> Magenta runs against the main direction and closes a dependency cycle ({back} of {data.edges.length}).
+              <span className="cycle-key" /> An amber arrow runs against the main direction and closes a dependency cycle ({back} of {data.edges.length}).
             </>
           )}
           {data.edges.length > drawn.length && ` The ${drawn.length} strongest of ${data.edges.length} are drawn.`}

@@ -18,12 +18,13 @@ import sys
 import time
 import zlib
 from collections import Counter
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from pathlib import Path
 
 import numpy as np
 
+from .ingest.history import Commit
 from .ingest.scan import ScannedFile, ScanResult
 from .ingest.suspicious import find_flags
 from .lang import extract
@@ -85,7 +86,7 @@ class Indexer:
     def close(self) -> None:
         self.conn.close()
 
-    def run(self, scan: ScanResult) -> IndexReport:
+    def run(self, scan: ScanResult, history: Sequence[Commit] = ()) -> IndexReport:
         started = time.perf_counter()
         old_limit = sys.getrecursionlimit()
         sys.setrecursionlimit(RECURSION_LIMIT)
@@ -95,6 +96,7 @@ class Indexer:
             changed, removed, unchanged, skipped = self._parse(scan, timings)
             graph = self._resolve(scan, bool(changed or removed), timings)
             self._embed(timings)
+            self._history(history)
             timings["total"] = round(time.perf_counter() - started, 3)
             stats = self._stats(scan, skipped, graph, timings)
             self._set_meta("stats", stats)
@@ -282,6 +284,15 @@ class Indexer:
             "DELETE FROM vectors WHERE NOT EXISTS (SELECT 1 FROM symbols s WHERE s.chunk = vectors.chunk)"
         )
         timings["embed"] = round(time.perf_counter() - t, 3)
+
+    def _history(self, commits: Sequence[Commit]) -> None:
+        self.conn.execute("DELETE FROM commit_files")
+        self.conn.execute("DELETE FROM commits")
+        for i, c in enumerate(commits):  # newest first, so the id is also the order
+            self.conn.execute("INSERT INTO commits VALUES (?,?,?,?,?,?)", (i, c.sha, c.at, c.author, c.subject, c.more))
+            self.conn.executemany(
+                "INSERT INTO commit_files VALUES (?,?,?)", ((i, change, path) for change, path in c.files)
+            )
 
     def _chunk_texts(self, wanted: list[tuple[str, int]]) -> list[str]:
         cache: dict[str, tuple[FileFacts, list[str]]] = {}

@@ -1,12 +1,12 @@
 "use client";
 
-import type { ViewProps } from "@/components/Shell";
+import { Actions, type ViewProps } from "@/components/Shell";
 import { Code } from "@/components/Code";
 import { Neighbourhood } from "@/components/Neighbourhood";
-import { Certainty, Grow, Kind, Load } from "@/components/ui";
+import { Certainty, day, Grow, Head, Kind, Load, plural, reflow } from "@/components/ui";
 import { query, useApi } from "@/lib/api";
 import { FileLink, SymbolLink, To, useNav } from "@/lib/nav";
-import type { Edge, FullSymbol, SymbolPage } from "@/lib/types";
+import type { Edge, FullSymbol, History, SymbolPage } from "@/lib/types";
 
 /** Links carry a position instead of an id, because ids change when the repository is indexed again. */
 export function SymbolView({ base }: ViewProps) {
@@ -19,18 +19,43 @@ export function SymbolView({ base }: ViewProps) {
         <Load from={page}>
           {(s) => (
             <article className="symbol">
-              <header>
-                <h1>
-                  <Kind kind={s.kind} /> {s.qualname}
-                </h1>
-                <p>
-                  <FileLink path={s.path} line={s.name_line} />
-                  <To place={{ view: "impact", path: s.path, line: s.name_line }} className="button">
-                    What depends on it
-                  </To>
-                </p>
-                {s.doc && <p className="doc">{s.doc}</p>}
-              </header>
+              <Head
+                title={<span className="mono">{s.qualname}</span>}
+                actions={
+                  <>
+                    <To place={{ view: "files", path: s.path, line: s.name_line }} className="button primary">
+                      Open in the editor
+                    </To>
+                    <To place={{ view: "impact", path: s.path, line: s.name_line }} className="button">
+                      What depends on it
+                    </To>
+                    <Actions path={s.path} line={s.name_line} name={s.qualname} />
+                  </>
+                }
+              >
+                <Kind kind={s.kind} /> in <FileLink path={s.path} line={s.name_line} />
+              </Head>
+              <div className="symbol-about">
+                <pre className="signature" tabIndex={0}>
+                  {s.signature}
+                </pre>
+                <dl className="counts">
+                  <div>
+                    <dd>{s.incoming.length}</dd>
+                    <dt>used by</dt>
+                  </div>
+                  <div>
+                    <dd>{s.outgoing.length}</dd>
+                    <dt>uses</dt>
+                  </div>
+                  <div>
+                    <dd>{s.end_line - s.start_line + 1}</dd>
+                    <dt>lines</dt>
+                  </div>
+                </dl>
+                {s.doc ? <p className="doc">{reflow(s.doc)}</p> : <p className="hint">Its authors left no comment.</p>}
+                <Changes base={base} path={s.path} />
+              </div>
               <section aria-labelledby="chart-title">
                 <h2 id="chart-title">Neighbourhood</h2>
                 <Neighbourhood path={`${base}/graph/symbol/${s.id}`} label={`Call graph around ${s.qualname}. The lists below have the same references.`} />
@@ -53,6 +78,18 @@ export function SymbolView({ base }: ViewProps) {
         </Load>
       )}
     </Load>
+  );
+}
+
+function Changes({ base, path }: { base: string; path: string }) {
+  const history = useApi<History>(`${base}/history${query({ path })}`);
+  const last = history.data?.commits[0];
+  if (!last) return null;
+  return (
+    <p className="hint">
+      Its file changed in {plural(history.data!.commits.length, "recent commit")}, last on {day(last.at)}: {last.subject}{" "}
+      <To place={{ view: "history", path }}>All of them</To>
+    </p>
   );
 }
 

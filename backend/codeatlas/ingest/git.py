@@ -17,7 +17,7 @@ import subprocess
 import tempfile
 import time
 from collections.abc import Callable, Iterator
-from contextlib import contextmanager
+from contextlib import contextmanager, suppress
 from dataclasses import dataclass
 from pathlib import Path
 from urllib.parse import urlsplit
@@ -166,8 +166,12 @@ def shallow_clone(
     timeout_s: int = 300,
     progress: Callable[[str], None] = lambda message: None,
     parent: Path | None = None,
+    history: int = 0,
 ) -> Iterator[tuple[Path, str]]:
-    """Yield (worktree, commit sha) and delete the clone afterwards."""
+    """Yield (worktree, commit sha) and delete the clone afterwards.
+
+    ``history`` asks for that many commits behind the newest one, without their file contents.
+    """
     if shutil.which("git") is None:
         raise GitError("git is not installed on the server.")
     if parent:
@@ -191,6 +195,12 @@ def shallow_clone(
         )
         if head.returncode != 0:
             raise GitError("The repository is empty.")
+        if history:
+            fetch = ["git", *_HARDENING, "-C", str(target), "fetch", "--quiet", "--no-tags", "--no-recurse-submodules"]
+            fetch += [f"--depth={history}", "--filter=blob:none", "--", remote.url, head.stdout.strip()]
+            # The code is here already. A host that cannot do this costs the history, not the index.
+            with suppress(GitError):
+                _run_limited(fetch, env, tmp, max_mb, min(timeout_s, 60), lambda message: progress("Reading history"))
         yield target, head.stdout.strip()
     finally:
         shutil.rmtree(tmp, ignore_errors=True)

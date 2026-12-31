@@ -1,9 +1,11 @@
 import type { Metadata, Viewport } from "next";
-import "@fontsource/cabin/400.css";
-import "@fontsource/cabin/700.css";
-import "@fontsource/ibm-plex-mono/400.css";
-import "@fontsource/ibm-plex-mono/600.css";
-import "./globals.css";
+import "@fontsource-variable/geist/wght.css";
+import "@fontsource-variable/jetbrains-mono/wght.css";
+import "@/styles/tokens.css";
+import "@/styles/parts.css";
+import "@/styles/shell.css";
+import "@/styles/pages.css";
+import "@/styles/desk.css";
 
 export const metadata: Metadata = {
   title: "CodeAtlas",
@@ -11,14 +13,14 @@ export const metadata: Metadata = {
 };
 export const viewport: Viewport = { width: "device-width", initialScale: 1 };
 
-// Set before the first paint, otherwise a stored dark theme would flash light.
-const theme = `try{var t=localStorage.getItem("codeatlas-theme");if(t)document.documentElement.dataset.theme=t}catch(e){}`;
+// Set before the first paint, otherwise a stored light theme would flash dark.
+const early = `try{var p=JSON.parse(localStorage.getItem("codeatlas-prefs")||"{}"),d=document.documentElement;d.dataset.theme=p.theme||"dark";if(p.size)d.dataset.size=p.size}catch(e){}`;
 
 export default function Layout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" suppressHydrationWarning>
+    <html lang="en" data-theme="dark" suppressHydrationWarning>
       <head>
-        <script dangerouslySetInnerHTML={{ __html: theme }} />
+        <script dangerouslySetInnerHTML={{ __html: early }} />
       </head>
       <body>{children}</body>
     </html>

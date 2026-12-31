@@ -1,8 +1,8 @@
 "use client";
 
-import type { ViewProps } from "@/components/Shell";
 import { Code } from "@/components/Code";
-import { Empty, Kind, Load, Segmented } from "@/components/ui";
+import { Actions, type ViewProps } from "@/components/Shell";
+import { Empty, Head, Kind, Load, Segmented } from "@/components/ui";
 import { query, useApi } from "@/lib/api";
 import { FileLink, SymbolLink, To, useNav } from "@/lib/nav";
 import type { SearchPage } from "@/lib/types";
@@ -17,6 +17,9 @@ export function SearchView({ base, config }: ViewProps) {
   const found = useApi<SearchPage>(q ? `${base}/search${query({ q, mode, limit: 25, tests })}` : null);
   return (
     <div className="search">
+      <Head title="Search">
+        By name or by meaning. Identifiers are split, so <code>loadUser</code>, <code>load_user</code> and “load user” find the same function.
+      </Head>
       <form
         className="search-form"
         role="search"
@@ -26,14 +29,14 @@ export function SearchView({ base, config }: ViewProps) {
           if (next) nav.go({ view: "search", q: next, mode, tests });
         }}
       >
-        <label htmlFor="q">Search by name or by meaning</label>
+        <label htmlFor="q" className="sr-only">Search the code</label>
         <div className="join">
-          <input id="q" name="q" type="search" key={q} defaultValue={q} maxLength={300} spellCheck={false} placeholder="retry a failed request, or parse_url" />
+          <input id="q" name="q" type="search" autoFocus={!q} key={q} defaultValue={q} maxLength={300} spellCheck={false} placeholder="retry a failed request, or parse_url" />
           <button type="submit" className="primary">
             Search
           </button>
         </div>
-        <div className="controls">
+        <div className="fields">
           <Segmented<Mode>
             label="Rank by"
             value={mode}
@@ -58,11 +61,13 @@ export function SearchView({ base, config }: ViewProps) {
         {config.embedder === null && <p className="hint">Meaning is unavailable: no embedding model is installed on the server.</p>}
       </form>
       {!q && (
-        <Empty title="Search the code">
-          <p>
-            Identifiers are split, so <code>loadUser</code>, <code>load_user</code> and “load user” find the same function.
-          </p>
-        </Empty>
+        <ul className="suggested">
+          {["retry a failed request", "read the configuration", "check a password", "close the connection"].map((s) => (
+            <li key={s}>
+              <To place={{ view: "search", q: s }}>{s}</To>
+            </li>
+          ))}
+        </ul>
       )}
       <Load from={found} label="Searching">
         {(page) =>
@@ -76,16 +81,16 @@ export function SearchView({ base, config }: ViewProps) {
                 <li key={s.id}>
                   <div className="result-head">
                     <Kind kind={s.kind} />
-                    <SymbolLink symbol={s} />
+                    <h2>
+                      <SymbolLink symbol={s} />
+                    </h2>
                     <FileLink path={s.path} line={s.name_line} />
                     <span className="ranks">
                       {lexical_rank !== null && `words #${lexical_rank}`}
                       {lexical_rank !== null && semantic_rank !== null && ", "}
                       {semantic_rank !== null && `meaning #${semantic_rank}`}
                     </span>
-                    <To place={{ view: "impact", path: s.path, line: s.name_line }} className="aside-link" aria-label={`Impact of ${s.qualname}`}>
-                      impact
-                    </To>
+                    <Actions path={s.path} line={s.name_line} name={s.qualname} />
                   </div>
                   <Code source={snippet} lang={s.lang} first={s.start_line} path={s.path} />
                 </li>

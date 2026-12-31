@@ -7,7 +7,7 @@ All state is in one folder of SQLite files. There is no other service to run.
 |---|---|
 | Local run, settings, restart, shutdown, backup and restore | Run on macOS (arm64), Python 3.12 |
 | Requests as a TLS proxy would forward them (Host, Origin, token) | Checked with curl against the real server |
-| `Dockerfile` and `docker-compose.yml` | Built and run on linux/arm64: health check, token, indexing a GitHub repository, restart with data kept. Not tried on linux/amd64 |
+| `Dockerfile` and `docker-compose.yml` | The version before the current interface was built and run on linux/arm64: health check, token, indexing a GitHub repository, restart with data kept. Not tried on linux/amd64 |
 | Caddy and nginx examples | Not run |
 
 ## Local run
@@ -112,11 +112,18 @@ Everything can also be rebuilt from the repositories by indexing them again, so 
 1. Back up the data folder.
 2. Get the new version, install the requirements and rebuild the web interface, or run `docker compose build --pull`.
 3. Restart.
-4. Choose "Survey again" for each repository. An index made by an older extractor is read again in full; until then the old one
+4. Choose "Read again" for each repository. An index made by an older extractor is read again in full; until then the old one
    keeps answering.
 
-There are no schema migrations yet. If a release changes the tables, its notes must say so, and the way forward is to delete
+An index from before the history page has no commits until its repository is read again. There are no schema migrations yet. If a release changes the tables, its notes must say so, and the way forward is to delete
 `repos/` and index again.
+
+## The public site
+
+`site/` is separate from the app and optional. `npm ci` in both `frontend` and `site`, then `npm run build` in `site`, writes static files to
+`site/out`, which any web server or static host can serve. For a path below the domain, such as GitHub Pages, set `SITE_BASE=/codeatlas` for the
+build. It has not been deployed so far. After a change of the analysis, index Redash and Flask again and run
+`python site/scripts/data.py http://127.0.0.1:7300`, or the site shows old results.
 
 ## Before real use
 

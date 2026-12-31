@@ -35,6 +35,31 @@ jobs:
       - run: npm run build
       - run: npm run typecheck
 
+  # The browser check of the app (`npm run check` in frontend) needs an index of Flask, so it runs on a developer's
+  # computer. The public site works from recorded data and is checked here.
+  site:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env: { NEXT_TELEMETRY_DISABLED: "1" }
+    steps:
+      - uses: actions/checkout@v4
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@v4
+        with: { node-version: "24", cache: npm, cache-dependency-path: "*/package-lock.json" }
+      # The site shares components and colours with the app.
+      - run: npm ci
+        working-directory: frontend
+      - run: npm ci
+        working-directory: site
+      - run: npm run build
+        working-directory: site
+      - run: npm run typecheck
+        working-directory: site
+      - run: npx playwright install --with-deps chromium
+        working-directory: site
+      - run: npm run check
+        working-directory: site
+
   extension:
     runs-on: ubuntu-latest
     timeout-minutes: 15
