@@ -25,7 +25,7 @@ export async function task(page) {
 
   const follow = page.locator("#follow");
   await follow.scrollIntoViewIfNeeded();
-  const where = follow.locator(".desk-where");
+  const where = follow.locator(".sheet:not([aria-hidden]) .desk-where");
   await follow.locator('[data-line="1049"] .ref, [data-line="1048"] .ref, [data-line="1047"] .ref, [data-line="1050"] .ref').first().click();
   await expect(where).not.toHaveText("src/flask/app.py:1023");
   await expect(follow.locator(".desk-trail li")).toHaveCount(2);
@@ -50,7 +50,7 @@ export async function task(page) {
   await change.getByRole("slider").focus();
   await page.keyboard.press("End");
   expect(Number(await tests.textContent())).toBeGreaterThan(few);
-  await expect(change.locator(".rings svg")).toBeVisible();
+  await expect(change.locator(".rings :is(canvas, svg)").first()).toBeVisible();
 
   await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Accuracy" }).click();
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Accuracy");

@@ -1,8 +1,11 @@
 "use client";
 
-import { type KeyboardEvent, useRef, useState } from "react";
+import { type KeyboardEvent, useEffect, useRef, useState } from "react";
 import { Certainty } from "@/components/ui";
+import { useColours } from "@/lib/colour";
+import { calm, webgl } from "@/lib/space/able";
 import type { Confidence } from "@/lib/types";
+import type { Strings } from "~/scene/strings";
 import sample from "../../eval/results/edge_sample.json";
 
 const LEVELS: [Confidence, string][] = [
@@ -14,7 +17,14 @@ type Edge = (typeof sample.edges)[number];
 const right = (e: Edge) => e.verdict === "correct";
 const rows = LEVELS.map(([level, help]) => ({ level, help, edges: sample.edges.filter((e) => e.confidence === level).sort((a, b) => Number(right(b)) - Number(right(a))) }));
 
+const number = (row: number, i: number) => rows.slice(0, row).reduce((sum, r) => sum + r.edges.length, 0) + i;
+
+/** Every judged reference is a string. The right ones can be plucked, the wrong ones have snapped. */
 export function Sure() {
+  const canvas = useRef<HTMLCanvasElement>(null);
+  const harp = useRef<Strings>(undefined);
+  const colours = useColours();
+  const [live, setLive] = useState(false);
   const [at, setAt] = useState<[number, number]>([2, 30]);
   const box = useRef<HTMLDivElement>(null);
   const edge = rows[at[0]]!.edges[at[1]]!;
@@ -27,6 +37,56 @@ export function Sure() {
     setAt(next);
     box.current?.querySelector<HTMLElement>(`[data-at="${next}"]`)?.focus();
   };
+  useEffect(() => {
+    const [cv, root] = [canvas.current!, box.current!];
+    if (!colours || !webgl()) return;
+    let gone = false;
+    let size: ResizeObserver | undefined;
+    const lay = () => {
+      const all = cv.getBoundingClientRect();
+      harp.current?.place(
+        [...root.querySelectorAll("[data-at]")].map((e) => {
+          const r = e.getBoundingClientRect();
+          return { x: r.left + r.width / 2 - all.left, top: r.top - all.top, bottom: r.bottom - all.top };
+        }),
+      );
+    };
+    const begin = new IntersectionObserver(([e]) => e?.isIntersecting && harp.current?.play(), { threshold: 0.35 });
+    const near = new IntersectionObserver(
+      ([e]) => {
+        if (!e?.isIntersecting) return;
+        near.disconnect();
+        void import("~/scene/strings")
+          .then(({ strings }) => strings(cv, rows.map((r, style) => ({ style, right: r.edges.map(right) })), colours, { still: calm(), onLost: () => setLive(false) }))
+          .then((made) => {
+            if (gone) return made.dispose();
+            harp.current = made;
+            lay();
+            made.choose(number(2, 30));
+            size = new ResizeObserver(lay);
+            size.observe(root);
+            begin.observe(root);
+            setLive(true);
+          })
+          .catch(() => setLive(false));
+      },
+      { rootMargin: "500px" },
+    );
+    near.observe(root);
+    return () => {
+      gone = true;
+      near.disconnect();
+      begin.disconnect();
+      size?.disconnect();
+      harp.current?.dispose();
+      harp.current = undefined;
+    };
+  }, [colours]);
+  useEffect(() => {
+    const i = number(at[0], at[1]);
+    harp.current?.choose(i);
+    harp.current?.pluck(i);
+  }, [at]);
   return (
     <section className="sure" aria-labelledby="sure-title">
       <header>
@@ -36,7 +96,8 @@ export function Sure() {
           source. An AI agent was the judge, not a person.
         </p>
       </header>
-      <div ref={box} onKeyDown={key}>
+      <div className="sure-harp" ref={box} onKeyDown={key} data-live={live || undefined}>
+        <canvas ref={canvas} aria-hidden="true" />
         {rows.map((r, i) => (
           <div className="sure-row" key={r.level}>
             <div>

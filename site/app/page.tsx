@@ -1,9 +1,10 @@
 import Link from "next/link";
 import { placeSky } from "@/lib/galaxy";
+import { Apart } from "~/components/apart";
 import { Ask } from "~/components/ask";
 import { Change } from "~/components/change";
 import { Follow } from "~/components/follow";
-import { BASE, REPO } from "~/components/repo";
+import { REPO } from "~/components/repo";
 import { Story, type Facts } from "~/components/story";
 import { Sure } from "~/components/sure";
 import raw from "~/data/sky.json";
@@ -48,7 +49,7 @@ export default function Home() {
           <h2 id="whole-title">Then open your own.</h2>
           <p className="lede">The app is a workspace: files on the left, the code with its links in the middle, answers beside it.</p>
         </header>
-        <img src={`${BASE}/app.webp`} width={1600} height={1000} loading="lazy" alt="The app with a file of Flask open: the file tree, the editor with underlined names, and a panel that lists what a method uses and who uses it." />
+        <Apart alt="The app with a file of Flask open: the file tree, the editor with underlined names, and a panel that lists what a method uses and who uses it." />
         <dl>
           {more.map(([name, what]) => (
             <div key={name}>

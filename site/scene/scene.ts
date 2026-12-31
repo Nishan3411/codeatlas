@@ -1,9 +1,9 @@
 import * as THREE from "three";
 import { heat, placeSky } from "@/lib/galaxy";
 import type { SkyData, Story } from "./data";
-import { arcs, type Arc } from "./lines";
+import { arcs, type Arc } from "@/lib/space/lines";
 import { paper } from "./paper";
-import { stars } from "./stars";
+import { stars } from "@/lib/space/stars";
 
 export interface Label {
   text: string;
@@ -213,6 +213,9 @@ export async function createScene(canvas: HTMLCanvasElement, data: SkyData, stor
 
   let [W, H, goal, s, going, frame, before, clock] = [1, 1, 0, 0, false, 0, 0, 0];
   let [px, py, sx, sy, ratio, slow, count, dead, ready, flare] = [0, 0, 0, 0, 1, 0, 0, false, false, 0];
+  // At the start the files are everywhere. Then each one finds its folder.
+  let gather = o.still ? 1 : 0;
+  body.material.uniforms.wide!.value = sky.radius * 1.25;
   let marked: number[] = [];
   const spots = [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3(disc.x, disc.y * 1.6, disc.z), home, home, centre, centre];
   const reach = [sky.radius * 1.95, sky.radius * 2.75, disc.radius * 3.3, 21, 1.45, 0.62, 0.46];
@@ -270,7 +273,9 @@ export async function createScene(canvas: HTMLCanvasElement, data: SkyData, stor
     body.look.needsUpdate = true;
     body.material.uniforms.show!.value = 1 - 0.6 * code;
     const rest = 1 - inFile;
-    thread.uniforms.all!.value = (o.small ? 0.075 : 0.062) * lerp(1, 0.42, inFolder) * rest * lerp(1, 0.4, lit);
+    const sorted = smoothstep(gather, 0.6, 1);
+    body.material.uniforms.gather!.value = Math.max(gather, smoothstep(s, 0.05, 0.6));
+    thread.uniforms.all!.value = Math.max(sorted, smoothstep(s, 0.3, 0.7)) * (o.small ? 0.075 : 0.062) * lerp(1, 0.42, inFolder) * rest * lerp(1, 0.4, lit);
     thread.uniforms.own!.value = 0.11 * inFolder * rest;
     threads.visible = rest > 0.01;
     wires.material.uniforms.grow!.value = smoothstep(s, 2.35, 2.95);
@@ -388,6 +393,7 @@ export async function createScene(canvas: HTMLCanvasElement, data: SkyData, stor
     const dt = Math.min(0.05, (now - before) / 1000 || 0.016);
     before = now;
     clock += dt;
+    if (gather < 1) gather = Math.min(1, gather + dt / 2.6);
     s = THREE.MathUtils.damp(s, goal, 6.5, dt);
     if (Math.abs(s - goal) < 0.0005) s = goal;
     sx = THREE.MathUtils.damp(sx, px, 3, dt);

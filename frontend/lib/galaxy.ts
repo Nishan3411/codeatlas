@@ -25,6 +25,8 @@ export interface Cluster {
   y: number;
   z: number;
   radius: number;
+  /** How far the disc leans, in radians. */
+  lean: number;
   files: number[];
   lines: number;
 }
@@ -100,6 +102,7 @@ export function placeSky(files: SkyFile[], links: readonly SkyLink[], target = 1
       y: (hash(`${name}y`) - 0.5) * 2.4,
       z,
       radius: reach(list.length),
+      lean: (hash(name || "(top level)") - 0.5) * 0.9,
       files: list,
       lines: list.reduce((sum, i) => sum + files[i]!.lines, 0),
     };
@@ -126,7 +129,7 @@ export function placeSky(files: SkyFile[], links: readonly SkyLink[], target = 1
   const stars = new Array<Star>(files.length);
   clusters.forEach((c, g) => {
     if (!c) return;
-    const [lean, turn] = [(hash(c.name) - 0.5) * 0.9, hash(`${c.name}t`) * Math.PI * 2];
+    const [lean, turn] = [c.lean, hash(`${c.name}t`) * Math.PI * 2];
     [...c.files]
       .sort((a, b) => weight[b]! - weight[a]! || (files[a]!.path < files[b]!.path ? -1 : 1))
       .forEach((i, k) => {

@@ -122,7 +122,7 @@ export function Ask() {
           </div>
         </div>
         <div className="ask-right">
-          <div className="ask-sky">{sky ? <Galaxy data={sky} compact marked={cited} onPick={(p) => { const hit = Object.keys(answer.excerpts).find((k) => k.startsWith(`${p}:`)); if (hit) setCite(hit); }} /> : null}</div>
+          <div className="ask-sky">{sky ? <Galaxy data={sky} compact marked={cited} visit={cite ? path : undefined} onPick={(p) => { const hit = Object.keys(answer.excerpts).find((k) => k.startsWith(`${p}:`)); if (hit) setCite(hit); }} /> : null}</div>
           <div className="ask-source" ref={source}>
             <p className="mono" aria-live="polite">
               {path}:<b>{line}</b>

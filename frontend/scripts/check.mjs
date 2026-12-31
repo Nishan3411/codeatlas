@@ -51,10 +51,17 @@ const looks = async () => {
     for (const [width, height] of sizes) {
       await page.setViewportSize({ width, height });
       await page.waitForTimeout(70);
-      const over = await page.evaluate(() => {
-        const wide = (e) => (e ? e.scrollWidth - e.clientWidth : 0);
-        return Math.max(wide(document.documentElement), wide(document.querySelector("#main")));
-      });
+      const measure = () =>
+        page.evaluate(() => {
+          const wide = (e) => (e ? e.scrollWidth - e.clientWidth : 0);
+          return Math.max(wide(document.documentElement), wide(document.querySelector("#main")));
+        });
+      let over = await measure();
+      // The code editor measures itself a moment later than the page.
+      if (over > 0) {
+        await page.waitForTimeout(400);
+        over = await measure();
+      }
       if (over > 0) problems.push(`${path} at ${width}: ${over}px too wide`);
     }
     await settle(page);

@@ -1,6 +1,8 @@
 /* -- repositories --------------------------------------------------------- */
 .shelf { border-top: 1px solid var(--line-strong); }
-.shelf > li { display: grid; grid-template-columns: minmax(200px, 1.300fr) minmax(300px, 1.200fr) minmax(180px, 1fr) auto; gap: var(--s3) var(--s6); align-items: center; padding: 20px 0; border-bottom: 1px solid var(--line); }
+.globe { width: 132px; height: 92px; margin: -8px 0; opacity: 0; transition: opacity 600ms; }
+.globe[data-on] { opacity: 1; }
+.shelf > li { display: grid; grid-template-columns: 132px minmax(170px, 1.300fr) minmax(270px, 1.200fr) minmax(130px, 1fr) auto; gap: var(--s3) var(--s5); align-items: center; padding: 20px 0; border-bottom: 1px solid var(--line); }
 .shelf h2 { font-size: var(--t-xl); letter-spacing: -0.01em; }
 .shelf h2 a { color: var(--ink); }
 .shelf h2 a:hover { color: var(--blue); }
@@ -60,6 +62,14 @@ progress::-moz-progress-bar { background: var(--teal); }
 .galaxy { position: relative; }
 .galaxy canvas { display: block; width: 100%; height: clamp(420px, calc(100dvh - 290px), 860px); touch-action: pan-y; }
 .galaxy[data-compact] canvas { height: 440px; }
+.galaxy canvas { background: var(--sky); opacity: 0; transition: opacity 500ms; cursor: grab; }
+.galaxy:not([data-depth="wait"]) canvas { opacity: 1; }
+.galaxy-names, .rings-tags { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+.galaxy-names span { position: absolute; left: 0; top: 0; white-space: nowrap; font: 500 0.75rem/1rem var(--sans); color: var(--ink-2); text-shadow: 0 0 3px var(--sky), 0 0 6px var(--sky), 0 0 2px var(--sky); }
+.galaxy-names span:not([class]), .galaxy-names span[class=""] { visibility: hidden; }
+.galaxy-names .on { color: var(--ink); font-weight: 650; }
+.galaxy-names .file { font-family: var(--mono); color: var(--ink); }
+.galaxy-names .gold { font: 600 0.8125rem/1rem var(--mono); color: var(--gold); }
 .galaxy-tools { position: absolute; top: var(--s3); right: var(--s3); display: flex; background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); }
 .galaxy figcaption { padding: var(--s2) 0; min-height: 38px; font-size: var(--t-s); color: var(--ink-2); }
 .galaxy figcaption p { overflow-wrap: anywhere; }
@@ -193,8 +203,15 @@ progress::-moz-progress-bar { background: var(--teal); }
 .subject { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2) var(--s4); padding-top: var(--s5); border-top: 1px solid var(--line-strong); }
 .subject h2 { font-size: var(--t-xl); overflow-wrap: anywhere; }
 .subject button { margin-left: auto; }
-.reach { display: grid; grid-template-columns: minmax(0, 460px) minmax(0, 1fr); gap: var(--s6) clamp(28px, 5vw, 80px); align-items: center; }
+.reach { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); gap: var(--s6) clamp(28px, 5vw, 80px); align-items: center; }
 .reach > div { display: grid; gap: var(--s5); max-width: 560px; }
+.rings-water { position: relative; }
+.rings-water canvas { display: block; width: 100%; aspect-ratio: 1.42; touch-action: pan-y; background: var(--sky); opacity: 0; transition: opacity 400ms; }
+.rings[data-depth="deep"] canvas { opacity: 1; }
+.rings-tags span { position: absolute; left: 0; top: 0; pointer-events: none; visibility: hidden; white-space: nowrap; font: 500 0.75rem/1rem var(--sans); color: var(--ink-2); text-shadow: 0 0 3px var(--sky), 0 0 6px var(--sky), 0 0 2px var(--sky); }
+.rings-tags :is(.in, .on) { visibility: visible; }
+.rings-tags .on { font: 600 0.8125rem/1rem var(--mono); color: var(--gold); }
+.rings-water > button { position: absolute; right: 0; top: 0; }
 .rings svg { width: 100%; display: block; }
 .ring { fill: none; stroke: var(--line); }
 .ring-name { font: 400 12px var(--sans); fill: var(--ink-2); paint-order: stroke; stroke: var(--sky); stroke-width: 6px; }
@@ -251,9 +268,9 @@ progress::-moz-progress-bar { background: var(--teal); }
 .settings .hint { grid-column: 2; }
 
 @media (max-width: 1150px) {
-  .shelf > li { grid-template-columns: minmax(0, 1fr) minmax(0, 1.400fr) auto; }
-  .shelf > li > .languages { grid-column: 1 / 3; }
-  .shelf-end { grid-column: 3; grid-row: 1; }
+  .shelf > li { grid-template-columns: 132px minmax(0, 1fr) minmax(0, 1.400fr) auto; }
+  .shelf > li > .languages { grid-column: 2 / 4; }
+  .shelf-end { grid-column: 4; grid-row: 1; }
   .answer, .matrix-page, .outside-body { grid-template-columns: minmax(0, 1fr); }
   .outside-body > section { position: static; }
 }
@@ -265,9 +282,10 @@ progress::-moz-progress-bar { background: var(--teal); }
   .matrix td { width: 26px; min-width: 26px; }
   .page-head { margin-bottom: var(--s4); }
   .page-head > div:first-child { flex-basis: 100%; }
-  .shelf > li { grid-template-columns: minmax(0, 1fr) auto; }
+  .shelf > li { grid-template-columns: 84px minmax(0, 1fr) auto; gap: var(--s3); }
+  .globe { width: 84px; height: 60px; }
   .shelf > li > :is(dl, .languages, .shelf-job) { grid-column: 1 / -1; }
-  .shelf-end { grid-column: 2; }
+  .shelf-end { grid-column: 3; }
   .shelf-end .hint { display: none; }
   .shelf dl { gap: var(--s3); justify-content: space-between; }
   .import-body, .columns, .two, .reach, .symbol-about { grid-template-columns: minmax(0, 1fr); }

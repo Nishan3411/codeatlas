@@ -38,7 +38,23 @@ Defined in `frontend/styles/tokens.css`. The site imports that file.
 
 - **Type:** Geist for the program, JetBrains Mono for everything that comes from the repository. A reader can tell the two apart.
 - **Shape:** rules and columns instead of cards, corners of 5 px, 44 px targets on touch screens.
-- **Motion:** 140 ms for controls, 220 ms for the interface, 320 ms for panels. The camera of the site follows the scroll position and never captures it. Reduced motion shows stills.
+- **Motion:** 140 ms for controls, 220 ms for the interface, 320 ms for panels and for a page that arrives. Movement in space has to say something: where a file is, how far a change goes, which reference holds. The camera of the site follows the scroll position and never captures it. Reduced motion shows stills.
+
+## Space
+
+`frontend/lib/space` draws every 3D picture of the app, and the site uses the same code. It is written directly on three.js. There are no model files.
+
+| File | Draws |
+|---|---|
+| `sky.ts` | The galaxy: files, folders and references |
+| `wave.ts` | The reach of a change, in water |
+| `stars.ts`, `lines.ts` | Points of light with a lit side; curved lines in the three strokes, with a slow pulse |
+| `stage.ts` | The loop: it stops out of sight and at rest, and lowers the resolution if frames take too long |
+| `flat.ts` | The galaxy on a plain canvas, for a browser without WebGL |
+
+**Height means something.** The more files need a file, the higher it stands above the ring of its folder. A thin stalk leads down to its place. Colour says the same, and size is lines of code.
+
+**The page stays in charge.** The galaxy turns by itself until it is touched. Dragging turns it, pointing at a file shows its ties, and the wheel zooms only with Ctrl or a pinch, so the page can still be scrolled over it. On a touch screen the first tap shows a file and the second opens it. Turning on and off, zoom and reset are buttons. Beside the large galaxy, a list of folders leads to the twelve most connected files of each, also from the keyboard.
 
 ## Site
 
@@ -50,13 +66,19 @@ Defined in `frontend/styles/tokens.css`. The site imports that file.
 
 ![The site](images/site.png)
 
-**The galaxy is Redash.** Every point is one of its 970 files and every line is a reference that CodeAtlas found. The function, its users and the code at the end of the journey are real too. `site/scripts/data.py` records them.
+**The galaxy is Redash.** Every point is one of its 970 files and every line is a reference that CodeAtlas found. At the start the files are scattered, then each one finds its folder. The function, its users and the code at the end of the journey are real too. `site/scripts/data.py` records them.
 
-**The answers are recorded.** Nothing on the site is computed by a server. A typed question finds the nearest recorded one and says so, or says that there is none.
+**The answers are recorded.** Nothing on the site is computed by a server. A typed question finds the nearest recorded one and says so, or says that there is none. The files it cites light up in the galaxy and are joined by a line, so each answer has a shape of its own. Opening a citation brings the camera to that file.
 
-**The mistakes are drawn.** Each of the 144 judged references is one line, and wrong ones are visible and can be opened. The text says that an AI agent was the judge.
+**A name opens into its definition.** In the walk through Flask, the new page comes out of the name that was chosen and lies on top of the last ones. The edges of up to three earlier pages stay visible, and the whole way is listed beside them.
 
-The scene loads after the text, pauses when hidden, and lowers its resolution if frames take too long. Without WebGL a still image takes its place. There are no model files.
+**The app comes apart along its own panels.** One picture of the editor is cut where the interface is divided. The parts float at different depths, each with a caption, and scrolling brings them together. The picture is `site/public/app.webp`. If it is replaced, the cuts in `site/components/apart.tsx` have to match the new one.
+
+**The mistakes are drawn.** Each of the 144 judged references is a string between two bars. When they come into view they are tightened from left to right. The right ones hold and can be plucked, the wrong ones have snapped. Each one can be opened, also with the arrow keys. The text says that an AI agent was the judge.
+
+**A change falls into water.** The reach of a change is the picture from the app, with five recorded examples from Redash.
+
+The scenes load after the text. Without WebGL a still image takes the place of the journey, the strings become plain lines, the water becomes rings seen from above, and the galaxy of the answers is drawn flat.
 
 ## App
 
@@ -73,21 +95,23 @@ The scene loads after the text, pauses when hidden, and lowers its resolution if
 
 ![The code editor](images/code.png)
 
-**Two maps for two questions.** Folders and arrows show how the parts depend on each other. The galaxy shows every file, and where an answer or a change is. Both have a list beside them.
+**Two maps for two questions.** Folders and arrows show how the parts depend on each other. The galaxy shows every file, how much the others need it, and where an answer is. The folder map can also be read as a table.
 
 ![The galaxy](images/galaxy.png)
 
-**An answer is a list of places.** Each statement has its line, and the cited files light up in the galaxy. The page says whether the answer was composed locally or by Claude.
+**An answer is a list of places.** Each statement has its line, and the cited files are joined to a constellation in the galaxy. The page says whether the answer was composed locally or by Claude.
 
 ![An answer](images/ask.png)
 
-**Reach is drawn as distance.** Files that need the changed one directly are on the first ring, the next step on the second. Tests have a different mark, because they are to be run, not repaired.
+**Reach is drawn as distance.** The change falls into still water, and the wave lifts one ring of files after the other. Files that need the changed one directly are on the first ring, the next step on the second. A step with many files gets a wider ring, and "Again" lets the change fall once more. Tests have a different mark, because they are to be run, not repaired.
 
 ![The reach of a change](images/impact.png)
 
 **The matrix finds what runs against the grain.** Folders are ordered so that needs point one way. What is left below the diagonal closes a cycle.
 
 ![The dependency matrix](images/dependencies.png)
+
+**Each repository has its own shape.** The list of repositories shows a small galaxy in each row, made of its most needed files, up to 700. It turns while the pointer is on the row.
 
 **Nothing is hidden about gaps.** Calls that could not be resolved are counted, undocumented code is listed as such, and guesses by name can be switched off.
 

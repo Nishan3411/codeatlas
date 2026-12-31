@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { Icon } from "@/components/icons";
+import { Globe } from "@/components/Globe";
 import type { MainProps } from "@/components/Shell";
 import { Confirm, day, Empty, Head, MenuButton, plural, useSay } from "@/components/ui";
 import { api } from "@/lib/api";
@@ -105,6 +106,7 @@ function Row({ repo, reload }: { repo: Repo; reload: () => void }) {
   const stats = repo.stats;
   return (
     <li>
+      <Globe id={repo.id} at={repo.indexed_at} />
       <div className="shelf-name">
         <h2>{repo.indexed_at ? <To place={{ repo: repo.id, view: "overview" }}>{repo.name}</To> : repo.name}</h2>
         <p className="path-link">{repo.source}</p>

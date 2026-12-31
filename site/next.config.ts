@@ -8,10 +8,14 @@ const config: NextConfig = {
   experimental: { agentUpgrade: false },
   trailingSlash: true,
   reactStrictMode: true,
-  // The code, the answers and the galaxy are drawn by components of the app, in ../frontend. Both must share one copy of React.
+  // The code, the answers and the galaxy are drawn by components of the app, in ../frontend. Both must share one copy of React and of three.
   turbopack: {
     root: path.join(import.meta.dirname, ".."),
-    resolveAlias: Object.fromEntries(["react", "react-dom", "react/jsx-runtime", "react/jsx-dev-runtime", "next/link", "next/navigation"].map((m) => [m, `./site/node_modules/${m}`])),
+    // Paths of an alias start at this folder. three is a module, so its file is named.
+    resolveAlias: {
+      ...Object.fromEntries(["react", "react-dom", "react/jsx-runtime", "react/jsx-dev-runtime", "next/link", "next/navigation"].map((m) => [m, `./node_modules/${m}`])),
+      three: "./node_modules/three/build/three.module.js",
+    },
   },
   // Set SITE_BASE=/codeatlas when the site is served from a sub-path, as on GitHub Pages.
   basePath: process.env.SITE_BASE ?? "",

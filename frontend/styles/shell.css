@@ -32,7 +32,8 @@
 
 #main { grid-area: main; min-width: 0; overflow: auto; padding: 28px clamp(20px, 3vw, 44px) 64px; }
 #main[data-wide] { padding: 0; overflow: hidden; }
-#main > * { max-width: 1480px; }
+#main > * { max-width: 1480px; animation: arrive 320ms var(--ease) backwards; }
+@keyframes arrive { from { opacity: 0; transform: translateY(10px); } }
 #main[data-wide] > * { max-width: none; }
 
 .status { grid-area: status; display: flex; align-items: center; gap: var(--s4); padding: 0 var(--s3); border-top: 1px solid var(--line); background: var(--panel); color: var(--ink-2); font-size: var(--t-xs); white-space: nowrap; overflow: hidden; font-variant-numeric: tabular-nums; }
