@@ -47,6 +47,8 @@ class Settings:
     max_files: int = field(default_factory=lambda: _int("CODEATLAS_MAX_FILES", 20000))
     max_file_kb: int = field(default_factory=lambda: _int("CODEATLAS_MAX_FILE_KB", 1024))
     clone_timeout_s: int = field(default_factory=lambda: _int("CODEATLAS_CLONE_TIMEOUT_S", 300))
+    # How many commits to read behind the newest one. 0 turns the history off.
+    history: int = field(default_factory=lambda: _int("CODEATLAS_HISTORY", 200))
     index_timeout_s: int = field(default_factory=lambda: _int("CODEATLAS_INDEX_TIMEOUT_S", 1800))
 
     llm_model: str = field(default_factory=lambda: os.environ.get("CODEATLAS_LLM_MODEL") or "claude-opus-5-6")

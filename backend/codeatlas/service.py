@@ -16,6 +16,7 @@ from pathlib import Path
 from .config import Settings
 from .indexer import Indexer, IndexReport
 from .ingest.git import GitError, RemoteRepo, parse_url, remove_stale_clones, shallow_clone, validate_ref
+from .ingest.history import read_history
 from .ingest.scan import ScanError, resolve_local_root, scan
 from .repository import Repository
 from .search.embed import load_embedder
@@ -94,6 +95,7 @@ class Service:
                 timeout_s=s.clone_timeout_s,
                 progress=lambda message: progress(message, 0, 0),
                 parent=s.clones_dir,
+                history=s.history,
             )
             progress("cloning", 0, 0)
             with clone as (root, commit):
@@ -111,7 +113,7 @@ class Service:
             raise ScanError("No source files in a supported language (Python, JavaScript, TypeScript, Go, Java).")
         indexer = Indexer(self.db_path(repo_id), load_embedder(s.embedder, s.models_dir), progress)
         try:
-            report = indexer.run(found)
+            report = indexer.run(found, read_history(root) if s.history else [])
         finally:
             indexer.close()
         self.catalog.mark_indexed(repo_id, commit, report.stats)

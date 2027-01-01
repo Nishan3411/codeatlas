@@ -15,7 +15,7 @@ _IMPACT = re.compile(
     re.I,
 )
 _CALLERS = re.compile(
-    r"\bwho (calls|uses)\b|\bwhat (calls|uses)\b|\bcallers? of\b|\b(is|are|gets?) (used|called|invoked|referenced)\b|\bused by\b|\busages? of\b",
+    r"\bwho (calls|uses)\b|\bwhat (calls|uses)\b|\bcallers? of\b|\b(is|are|gets?) (\S+ )?(used|called|invoked|referenced)\b|\bused by\b|\busages? of\b",
     re.I,
 )
 _EXPLAIN = re.compile(
@@ -44,6 +44,7 @@ class Question:
     topic: str
     intents: list[str]
     anchors: list[dict] = field(default_factory=list)  # symbols named outright
+    about_users: bool = False  # asks who uses something, not what it does
 
 
 def understand(repo: Repository, text: str) -> Question:
@@ -74,4 +75,4 @@ def understand(repo: Repository, text: str) -> Question:
     words = [
         w for w in re.findall(r"[^\W_][\w]*", remainder) if len(split_identifier(w)) > 1 or w.lower() not in _FILLER
     ]
-    return Question(text, " ".join(dict.fromkeys(words)), intents or ["locate"], anchors)
+    return Question(text, " ".join(dict.fromkeys(words)), intents or ["locate"], anchors, bool(_CALLERS.search(text)))

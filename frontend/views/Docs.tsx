@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { Markdown } from "@/components/Markdown";
 import type { ViewProps } from "@/components/Shell";
-import { CopyButton, Load } from "@/components/ui";
+import { CopyButton, Head, Load } from "@/components/ui";
 import { download, query, useApi } from "@/lib/api";
 import { To, useNav } from "@/lib/nav";
 import type { FileInfo } from "@/lib/types";
@@ -16,9 +16,10 @@ export function DocsView({ base, repo }: ViewProps) {
   const [problem, setProblem] = useState<string | null>(null);
   return (
     <div className="docs">
+      <Head title="Documentation">Generated from signatures, resolved references and the authors’ own comments. Undocumented code is listed as such, not described.</Head>
       <div className="docs-head">
         <div>
-          <label htmlFor="page">Page</label>
+          <label htmlFor="page" className="sr-only">Page</label>
           <select id="page" value={path ?? ""} onChange={(e) => nav.go({ view: "docs", path: e.target.value || null })}>
             <option value="">Overview</option>
             {files.data
@@ -43,7 +44,6 @@ export function DocsView({ base, repo }: ViewProps) {
           {problem}
         </p>
       )}
-      <p className="hint">Generated from signatures, resolved references and the authors’ own comments. Undocumented code is listed as such, not described.</p>
       <Load from={page} label="Writing the page">
         {(data) => <Markdown source={data.markdown} />}
       </Load>

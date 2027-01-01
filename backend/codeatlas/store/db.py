@@ -40,6 +40,11 @@ CREATE TABLE IF NOT EXISTS edges (
 CREATE INDEX IF NOT EXISTS edges_src ON edges(src);
 CREATE INDEX IF NOT EXISTS edges_dst ON edges(dst);
 CREATE TABLE IF NOT EXISTS externals (file_id INTEGER NOT NULL, module TEXT NOT NULL, count INTEGER NOT NULL);
+CREATE TABLE IF NOT EXISTS commits (
+    id INTEGER PRIMARY KEY, sha TEXT NOT NULL, at INTEGER NOT NULL, author TEXT NOT NULL, subject TEXT NOT NULL, more INTEGER NOT NULL
+);
+CREATE TABLE IF NOT EXISTS commit_files (commit_id INTEGER NOT NULL, change TEXT NOT NULL, path TEXT NOT NULL);
+CREATE INDEX IF NOT EXISTS commit_files_path ON commit_files(path, commit_id);
 CREATE TABLE IF NOT EXISTS vectors (chunk TEXT NOT NULL, model TEXT NOT NULL, vec BLOB NOT NULL, PRIMARY KEY (chunk, model)) WITHOUT ROWID;
 CREATE VIRTUAL TABLE IF NOT EXISTS symbol_fts USING fts5(
     name, qualname, path, doc, body, content='', contentless_delete=1, tokenize="porter unicode61"

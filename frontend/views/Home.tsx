@@ -1,183 +1,177 @@
 "use client";
 
 import { useState } from "react";
-import { Empty, plural, Segmented } from "@/components/ui";
+import { Icon } from "@/components/icons";
+import { Globe } from "@/components/Globe";
+import type { MainProps } from "@/components/Shell";
+import { Confirm, day, Empty, Head, MenuButton, plural, useSay } from "@/components/ui";
 import { api } from "@/lib/api";
-import { To } from "@/lib/nav";
-import type { Config, Repo } from "@/lib/types";
+import { langName, LANGS } from "@/lib/galaxy";
+import { To, useNav } from "@/lib/nav";
+import { setPrefs, useStored } from "@/lib/store";
+import type { Repo, Stats } from "@/lib/types";
 
-export function HomeView({ config, repos, reload }: { config: Config; repos: Repo[]; reload: () => void }) {
+const STEPS: [string, string, string][] = [
+  ["read", "Open a file", "Underlined names lead to their definition."],
+  ["ask", "Ask a question", "Every statement in the answer names a line."],
+  ["impact", "Trace a change", "See what depends on a function before you touch it."],
+];
+
+export function HomeView({ repos, reload }: MainProps) {
+  const [prefs] = useStored("prefs");
+  const [done] = useStored("done");
+  const ready = repos.find((r) => r.indexed_at);
+  const left = STEPS.filter(([id]) => !done.includes(id));
   return (
     <div className="home">
-      <section aria-labelledby="shelf">
-        <h1 id="shelf">Repositories</h1>
-        {repos.length === 0 ? (
-          <Empty title="Nothing surveyed yet">
-            <p>Add a repository to search it, see how its parts depend on each other and ask what a change would reach.</p>
-          </Empty>
-        ) : (
-          <ul className="shelf">
-            {repos.map((r) => (
-              <Sheet key={r.id} repo={r} reload={reload} />
+      <Head
+        title="Repositories"
+        actions={
+          <To place={{ view: "import" }} className="button primary">
+            <Icon name="plus" size={18} /> Add a repository
+          </To>
+        }
+      />
+      {repos.length === 0 ? (
+        <Empty title="Nothing is indexed yet">
+          <p>Add a repository to search it, see how its parts depend on each other and ask what a change would reach. Flask is a good first one: 83 files, read in a few seconds.</p>
+          <To place={{ view: "import", url: "https://github.com/pallets/flask" }} className="button primary">
+            Start with Flask
+          </To>
+        </Empty>
+      ) : (
+        <ul className="shelf">
+          {repos.map((r) => (
+            <Row key={r.id} repo={r} reload={reload} />
+          ))}
+        </ul>
+      )}
+      {ready && prefs.steps && left.length > 0 && (
+        <section className="steps" aria-labelledby="steps">
+          <div>
+            <h2 id="steps">First steps</h2>
+            <button type="button" className="quiet" onClick={() => setPrefs({ steps: false })}>
+              Hide this
+            </button>
+          </div>
+          <ol>
+            {STEPS.map(([id, name, why]) => (
+              <li key={id} data-done={done.includes(id) || undefined}>
+                <Icon name={done.includes(id) ? "check" : "right"} size={18} />
+                <div>
+                  <To place={{ repo: ready.id, view: id === "read" ? "files" : id === "ask" ? "ask" : "impact" }}>{name}</To>
+                  {done.includes(id) && <span className="sr-only"> (done)</span>}
+                  <p>{why}</p>
+                </div>
+              </li>
             ))}
-          </ul>
-        )}
-      </section>
-      <aside aria-labelledby="add">
-        <h2 id="add">Add a repository</h2>
-        <Add config={config} reload={reload} />
-        <h2>What runs here</h2>
-        <dl className="facts">
-          <div>
-            <dt>Semantic search</dt>
-            <dd>
-              {config.embedder === null
-                ? "Off: no model weights. Search is lexical."
-                : config.embedder_kind === "hashing"
-                  ? "Hashed words, a stand-in without a model. It knows no synonyms."
-                  : config.embedder.split("@")[0]}
-            </dd>
-          </div>
-          <div>
-            <dt>Answers</dt>
-            <dd>
-              {config.llm.enabled
-                ? `Written by ${config.llm.model}, citations checked here. Source excerpts are sent to Anthropic.`
-                : "Composed locally from the index. No language model, nothing leaves this machine."}
-            </dd>
-          </div>
-        </dl>
-      </aside>
+          </ol>
+        </section>
+      )}
     </div>
   );
 }
 
-function Sheet({ repo, reload }: { repo: Repo; reload: () => void }) {
-  const [asking, setAsking] = useState(false);
-  const [problem, setProblem] = useState<string | null>(null);
-  const job = repo.job;
-  const busy = job?.status === "queued" || job?.status === "running";
-  const act = (method: string, path = "") =>
-    api(`/api/repos/${repo.id}${path}`, { method }).then(
-      () => (setProblem(null), reload()),
-      (e) => setProblem(e.message),
-    );
-  const total = repo.stats?.languages.reduce((sum, l) => sum + l.lines, 0) ?? 0;
+export function Languages({ stats }: { stats: Stats }) {
+  const total = stats.languages.reduce((sum, l) => sum + l.lines, 0) || 1;
   return (
-    <li className="sheet">
-      <div className="sheet-head">
-        <h2>{repo.indexed_at ? <To place={{ repo: repo.id, view: "ask" }}>{repo.name}</To> : repo.name}</h2>
-        <span className="mono">{repo.commit_sha?.slice(0, 10) ?? (repo.kind === "local" ? "local folder" : "")}</span>
+    <div className="languages">
+      <div aria-hidden="true">
+        {stats.languages.map((l) => (
+          <i key={l.lang} className={`l-${l.lang}`} style={{ flexGrow: l.lines }} />
+        ))}
       </div>
-      <p className="mono source">{repo.source}</p>
-      {repo.stats && (
-        <p className="soundings">
-          {plural(repo.stats.files, "file")}, {plural(repo.stats.lines, "line")}, {plural(repo.stats.symbols, "symbol")},{" "}
-          {plural(repo.stats.graph.edges, "reference")}.{" "}
-          {repo.stats.languages.map((l) => `${l.lang} ${total ? Math.round((l.lines / total) * 100) : 0}%`).join(", ")}
-        </p>
-      )}
-      {busy && (
-        <div role="status">
-          <p>{job.phase ?? "Waiting for the indexer"}</p>
-          <progress max={job.total || undefined} value={job.total ? job.done : undefined} aria-label="Indexing progress" />
-        </div>
-      )}
-      {job?.status === "failed" && <p className="warn">{job.error}</p>}
-      {problem && (
-        <p className="warn" role="alert">
-          {problem}
-        </p>
-      )}
-      <div className="actions">
-        {repo.indexed_at && (
-          <>
-            <To place={{ repo: repo.id, view: "ask" }} className="button">
-              Ask
-            </To>
-            <To place={{ repo: repo.id, view: "map" }} className="button">
-              Map
-            </To>
-          </>
-        )}
-        {!busy && (
-          <button type="button" className="quiet" onClick={() => act("POST", "/reindex")}>
-            Survey again
-          </button>
-        )}
-        {asking ? (
-          <>
-            <button type="button" className="danger" onClick={() => act("DELETE")}>
-              Remove the index
-            </button>
-            <button type="button" className="quiet" onClick={() => setAsking(false)}>
-              Keep
-            </button>
-          </>
-        ) : (
-          <button type="button" className="quiet" onClick={() => setAsking(true)}>
-            Remove
-          </button>
-        )}
-      </div>
-    </li>
+      <p>
+        {stats.languages.map((l) => (
+          <span key={l.lang}>
+            <i className={`lang l-${l.lang}`} aria-hidden="true" /> {LANGS[l.lang] ? langName(l.lang) : l.lang} {Math.round((l.lines / total) * 100)}%
+          </span>
+        ))}
+      </p>
+    </div>
   );
 }
 
-function Add({ config, reload }: { config: Config; reload: () => void }) {
-  const [kind, setKind] = useState<"url" | "path">("url");
-  const [problem, setProblem] = useState<string | null>(null);
-  const [sending, setSending] = useState(false);
+function Row({ repo, reload }: { repo: Repo; reload: () => void }) {
+  const nav = useNav();
+  const say = useSay();
+  const [asking, setAsking] = useState(false);
+  const job = repo.job;
+  const busy = job?.status === "queued" || job?.status === "running";
+  const act = (method: string, path: string, then: string) =>
+    api(`/api/repos/${repo.id}${path}`, { method }).then(
+      () => (say(then), reload()),
+      (e) => say(e.message),
+    );
+  const stats = repo.stats;
   return (
-    <form
-      onSubmit={async (event) => {
-        event.preventDefault();
-        const form = event.currentTarget;
-        const data = new FormData(form);
-        const body = kind === "url" ? { url: data.get("source"), ref: data.get("ref") || null } : { path: data.get("source") };
-        setSending(true);
-        await api("/api/repos", { method: "POST", body }).then(
-          () => (setProblem(null), form.reset(), reload()),
-          (e) => setProblem(e.message),
-        );
-        setSending(false);
-      }}
-    >
-      {config.local_folders && (
-        <Segmented
-          label="Where it is"
-          value={kind}
-          onChange={(k) => (setKind(k), setProblem(null))}
-          options={[
-            { value: "url", label: "Git URL" },
-            { value: "path", label: "Local folder" },
+    <li>
+      <Globe id={repo.id} at={repo.indexed_at} />
+      <div className="shelf-name">
+        <h2>{repo.indexed_at ? <To place={{ repo: repo.id, view: "overview" }}>{repo.name}</To> : repo.name}</h2>
+        <p className="path-link">{repo.source}</p>
+      </div>
+      {busy ? (
+        <div className="shelf-job" role="status">
+          <p>{job.phase || "Waiting for the indexer"}</p>
+          <progress max={job.total || undefined} value={job.total ? job.done : undefined} aria-label={`Indexing ${repo.name}`} />
+        </div>
+      ) : job?.status === "failed" ? (
+        <p className="warn shelf-job">{job.error}</p>
+      ) : (
+        stats && (
+          <>
+            <dl>
+              <div>
+                <dt>files</dt>
+                <dd>{stats.files.toLocaleString("en")}</dd>
+              </div>
+              <div>
+                <dt>lines</dt>
+                <dd>{stats.lines.toLocaleString("en")}</dd>
+              </div>
+              <div>
+                <dt>definitions</dt>
+                <dd>{stats.symbols.toLocaleString("en")}</dd>
+              </div>
+              <div>
+                <dt>references</dt>
+                <dd>{stats.graph.edges.toLocaleString("en")}</dd>
+              </div>
+            </dl>
+            <Languages stats={stats} />
+          </>
+        )
+      )}
+      <div className="shelf-end">
+        <span className="hint">
+          {repo.indexed_at && `read ${day(repo.indexed_at)}`}
+          {repo.commit_sha && (
+            <>
+              <br />
+              <span className="mono">{repo.commit_sha.slice(0, 10)}</span>
+            </>
+          )}
+        </span>
+        <MenuButton
+          label={`Actions for ${repo.name}`}
+          items={[
+            ...(repo.indexed_at
+              ? ([
+                  ["Open", () => nav.go({ repo: repo.id, view: "overview" })],
+                  ["Ask a question", () => nav.go({ repo: repo.id, view: "ask" })],
+                ] as [string, () => void][])
+              : []),
+            ...(busy ? [] : ([["Read again", () => void act("POST", "/reindex", `Reading ${repo.name} again.`)]] as [string, () => void][])),
+            ["Remove", () => setAsking(true)],
           ]}
         />
+      </div>
+      {asking && (
+        <Confirm title={`Remove ${repo.name}?`} yes="Remove the index" onYes={() => void act("DELETE", "", `${repo.name} is removed.`)} onClose={() => setAsking(false)}>
+          The index with {plural(stats?.files ?? 0, "file")} is deleted from this computer. The repository itself is not touched, and you can add it again.
+        </Confirm>
       )}
-      <label htmlFor="source">{kind === "url" ? "Repository URL" : "Absolute path"}</label>
-      <input
-        id="source"
-        name="source"
-        type="text"
-        required
-        spellCheck={false}
-        autoComplete="off"
-        placeholder={kind === "url" ? "https://github.com/pallets/flask" : "/Users/me/projects/shop"}
-        aria-invalid={problem !== null}
-        aria-describedby="source-help"
-      />
-      <p id="source-help" className={problem ? "field-error" : "hint"} role={problem ? "alert" : undefined}>
-        {problem ?? (kind === "url" ? `Hosts: ${config.git_hosts.join(", ")}. Cloned shallowly, read, then deleted. Nothing in it is run.` : "Must be inside a folder allowed by CODEATLAS_LOCAL_ROOTS.")}
-      </p>
-      {kind === "url" && (
-        <>
-          <label htmlFor="ref">Branch or tag, optional</label>
-          <input id="ref" name="ref" type="text" spellCheck={false} autoComplete="off" />
-        </>
-      )}
-      <button type="submit" className="primary" disabled={sending}>
-        {sending ? "Adding" : "Survey it"}
-      </button>
-    </form>
+    </li>
   );
 }

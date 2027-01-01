@@ -4,9 +4,24 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useMemo, type ComponentProps } from "react";
 import { query } from "./api";
+import { MAIN_VIEWS } from "./pages";
 
-export const VIEWS = ["ask", "search", "map", "files", "impact", "docs"] as const;
-export type View = (typeof VIEWS)[number] | "symbol" | "home";
+export type View =
+  | "home"
+  | "import"
+  | "integrations"
+  | "settings"
+  | "overview"
+  | "files"
+  | "map"
+  | "search"
+  | "ask"
+  | "deps"
+  | "functions"
+  | "symbol"
+  | "impact"
+  | "docs"
+  | "history";
 export type Place = { view?: View; repo?: string } & Record<string, string | number | null | undefined>;
 
 /**
@@ -18,18 +33,22 @@ export function useNav() {
   const router = useRouter();
   return useMemo(() => {
     const repo = params.get("repo");
-    const view = (repo ? (params.get("view") ?? "ask") : "home") as View;
+    const asked = params.get("view");
+    const view = (repo ? (asked ?? "overview") : asked && MAIN_VIEWS.has(asked) ? asked : "home") as View;
     const href = (place: Place) => `/${query({ repo: place.repo ?? repo, ...place })}`;
     return {
       repo,
       view,
       get: (key: string) => params.get(key),
+      /** The current place with some values changed. */
+      here: (change: Place = {}): Place => ({ ...Object.fromEntries(params), ...change }),
       href,
       go: (place: Place) => router.push(href(place)),
       replace: (place: Place) => router.replace(href(place), { scroll: false }),
     };
   }, [params, router]);
 }
+export type Nav = ReturnType<typeof useNav>;
 
 export function To({ place, ...rest }: { place: Place } & Omit<ComponentProps<typeof Link>, "href">) {
   const { href } = useNav();

@@ -26,13 +26,18 @@ It runs on your machine. No code leaves it unless you add a Claude API key, and 
 - **Search** by identifier, by meaning, or both, with a small local embedding model.
 - **Questions in plain English**, answered from the index with checked citations. Claude can write the answers if you add a key.
 - **Impact analysis**: direct and indirect dependents with distance and certainty, and the tests to run.
+- **Code editor** in which every resolved name is a link. A solid line under it means certain, a dashed one means followed through an import.
 - **Architecture map** that you can walk into, folder by folder. It marks the references that close dependency cycles.
+- **Galaxy**: every file as a point, every reference as a line, in 3D.
+- **Dependency matrix** between folders, packages from outside, and a list of all definitions by use, size or name.
+- **History**: the last 200 commits, and which files change most.
 - **Generated documentation** in Markdown, with diagrams. Undocumented code is listed as such instead of being described.
 - **Syntax tree viewer**, linked with the source.
 - **VS Code extension** for search, explanation, impact and questions.
 
 | | |
 |---|---|
+| ![The code editor with links and an outline](docs/images/code.png) | ![Every file of Redash as a point](docs/images/galaxy.png) |
 | ![Architecture map](docs/images/map.png) | ![Impact of a change](docs/images/impact.png) |
 | ![Search by meaning](docs/images/search.png) | ![Syntax tree](docs/images/ast.png) |
 
@@ -57,7 +62,7 @@ flowchart LR
   api --> ext[VS Code extension]
 ```
 
-[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) explains the engine step by step.
+[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) explains the engine step by step. [docs/DESIGN.md](docs/DESIGN.md) explains the interface.
 
 ## Quick start
 
@@ -71,7 +76,7 @@ uv pip install --python .venv/bin/python -r requirements.txt -e .
 .venv/bin/python -m codeatlas serve
 ```
 
-Open http://127.0.0.1:7300, paste a repository URL, and choose "Survey it". To index a folder instead, start the server with
+Open http://127.0.0.1:7300, paste a repository URL, and choose "Read this repository". To index a folder instead, start the server with
 `--allow-root ~/Projects`; only folders under an allowed root can be added.
 
 [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) covers containers, TLS, backup, upgrade, and what to do before real use.
@@ -139,10 +144,14 @@ See [vscode-extension/README.md](vscode-extension/README.md). Build it with `npm
 
 ```bash
 uv pip install --python .venv/bin/python -r requirements-dev.txt
-.venv/bin/python -m pytest -q -n 2 backend/tests     # 224 tests, some against a real server process
-(cd frontend && npm test && npm run typecheck)       # 6 tests
+.venv/bin/python -m pytest -q -n 2 backend/tests     # 240 tests, some against a real server process
+(cd frontend && npm test && npm run typecheck)       # 12 tests
 (cd vscode-extension && npm ci && npm test)          # 14 tests, some against a real server process
+(cd site && npm ci && npm run build && npm run check) # the public site in Chromium
 ```
+
+`npm run check` in `frontend/` opens 32 views of a running server at 11 sizes, applies the WCAG 2.2 AA rules of axe in both themes and carries out
+19 tasks. The top of `frontend/scripts/check.mjs` says what it needs. Neither browser check replaces a test with a screen reader, which has not been done.
 
 All measurements were made on a MacBook with an Apple M5, 10 cores and 16 GB, on Redash at commit `9c5f14b` unless stated otherwise.
 Speed was measured with nothing else heavy running.
@@ -218,9 +227,10 @@ instead of 218. To use it, install `requirements-onnx.txt`, run `models pull onn
 backend/codeatlas/   ingest, language extractors, resolver, store, search, impact, answers, API, command line
 backend/tests/       unit, API and real-process tests
 frontend/            Next.js interface, exported as static files and served by the backend
+site/                public website, built from recorded data
 vscode-extension/    VS Code extension
 eval/                call-graph fixtures, search questions, benchmark scripts and results
-docs/                architecture and deployment
+docs/                architecture, design and deployment
 ```
 
 ## Limitations
@@ -229,7 +239,8 @@ docs/                architecture and deployment
 - In Java, overloads with the same number of arguments can be confused.
 - The local answers say where and what, not why. The Claude path has been tested against a simulated API only, not the real one.
 - The labels of all evaluations come from an AI agent, and the search set covers one repository.
-- The container has been built and run on linux/arm64 only. The VS Code extension has not been run inside the editor.
+- The container has been built and run on linux/arm64 only, before the current interface. The VS Code extension has not been run inside the editor.
+- The history starts at the newest commit and is limited. It does not show who wrote which line.
 - Repositories above 500 MB or 20,000 source files are refused by default. The largest one indexed so far has 120,000 lines.
 - One shared access token, no user accounts. See the list in [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md#before-real-use).
 

@@ -11,7 +11,7 @@ from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
-from . import __version__, architecture, docs, impact, syntax
+from . import __version__, architecture, docs, impact, survey, syntax
 from .ask.answer import answer, to_markdown
 from .ask.llm import writer_from_environment
 from .config import Settings
@@ -159,6 +159,12 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         text = (repo.content(path) or b"").decode("utf-8", "replace")
         return {**info, "content": text, "symbols": repo.file_symbols(path), "flags": repo.flags(path)}
 
+    @app.get("/api/repos/{repo_id}/links")
+    def links(repo: Repo, path: PathParam):
+        if repo.file(path) is None:
+            raise HTTPException(404, "That file is not in the index.")
+        return survey.links(repo, path)
+
     @app.get("/api/repos/{repo_id}/ast")
     def ast(
         repo: Repo,
@@ -256,6 +262,39 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     def architecture_of(repo: Repo, prefix: Annotated[str, Query(max_length=400)] = "", tests: bool = False):
         graph = architecture.build(repo, prefix, tests=tests)
         return {**graph, "mermaid": architecture.to_mermaid(graph)}
+
+    @app.get("/api/repos/{repo_id}/galaxy")
+    def galaxy(repo: Repo):
+        return survey.galaxy(repo)
+
+    # -- lists over the whole repository ---------------------------------
+
+    @app.get("/api/repos/{repo_id}/definitions")
+    def definitions(
+        repo: Repo,
+        q: Annotated[str, Query(max_length=200)] = "",
+        kind: Literal["function", "method", "class", "interface", "enum", "type", "object", "variable"] | None = None,
+        tests: bool = False,
+        undocumented: bool = False,
+        sort: Literal["used_by", "uses", "lines", "name", "path"] = "used_by",
+        offset: Annotated[int, Query(ge=0)] = 0,
+        limit: Annotated[int, Query(ge=1, le=500)] = 50,
+    ):
+        return survey.definitions(
+            repo, text=q, kind=kind, tests=tests, undocumented=undocumented, sort=sort, offset=offset, limit=limit
+        )
+
+    @app.get("/api/repos/{repo_id}/suggest")
+    def suggest(repo: Repo, q: Annotated[str, Query(min_length=1, max_length=200)]):
+        return survey.suggest(repo, q)
+
+    @app.get("/api/repos/{repo_id}/outside")
+    def outside(repo: Repo):
+        return survey.outside(repo)
+
+    @app.get("/api/repos/{repo_id}/history")
+    def history(repo: Repo, path: Annotated[str | None, Query(max_length=400)] = None):
+        return survey.history(repo, path)
 
     # -- generated documentation -----------------------------------------
 

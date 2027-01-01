@@ -160,3 +160,13 @@ def test_token_is_required_when_set(tmp_path):
 def test_public_bind_needs_a_token(tmp_path):
     with pytest.raises(SystemExit, match="ACCESS_TOKEN"):
         create_app(Settings(data_dir=tmp_path, host="0.0.0.0", access_token="", embedder="none"))
+
+
+def test_lists_over_the_repository(client):
+    get = lambda name, **params: client.get(f"{client.repo}/{name}", params=params)  # noqa: E731
+    assert len(get("galaxy").json()["files"]) == 6
+    assert get("definitions", sort="name", limit=3).json()["rows"][0]["name"]
+    assert get("definitions", sort="id; DROP TABLE symbols").status_code == 422
+    assert get("suggest", q="find").json() and get("suggest", q="").status_code == 422
+    assert get("outside").json() == [] and get("history").json()["recorded"] is True
+    assert get("links", path="app/auth.py").json()["links"] and get("links", path="../x").status_code == 404

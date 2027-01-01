@@ -3,11 +3,14 @@ __pycache__/
 *.pyc
 .pytest_cache/
 .ruff_cache/
-data/
+/data/
 node_modules/
 frontend/.next/
 frontend/out/
 frontend/next-env.d.ts
+site/.next/
+site/out/
+site/next-env.d.ts
 vscode-extension/dist/
 vscode-extension/out/
 *.vsix

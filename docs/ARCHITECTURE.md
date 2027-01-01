@@ -157,7 +157,32 @@ no tools, excerpts are fenced with a random marker, references are checked again
 without links, images or HTML. What remains possible is a misleading sentence next to a real citation. The cited line is therefore always
 shown beside it. Text that looks written for a model, and invisible characters, are flagged in the file view as a warning to the reader.
 
-## 9. The HTTP boundary
+## 9. Views over a whole repository
+
+The app has pages that need all files at once. `survey.py` answers them from the same tables:
+
+| Endpoint | Content |
+|---|---|
+| `/galaxy` | All files, and all references between two files at level `exact` or `import` |
+| `/definitions` | All definitions with the number of uses, sorted and in pages |
+| `/links` | For one file, every reference with its place in the line and its target. The editor draws its links from this. |
+| `/suggest` | Files and definitions for the command palette |
+| `/outside` | Imported packages that are not in the repository, with the files that import them |
+| `/history` | Recent commits, and how often each file changed |
+
+The layout of the galaxy is computed in the browser (`frontend/lib/galaxy.ts`) and does not depend on chance, so a file is always in the same place.
+
+**History.** `ingest/history.py` fetches metadata and path names of the last 200 commits (`CODEATLAS_HISTORY`), never old file contents. An index
+without a history is complete; the page then says that there is none.
+
+## 10. Public site
+
+`site/` is a static export without a server. `site/scripts/data.py` asks a running CodeAtlas about Redash and Flask once and records the galaxy, one
+function with its surroundings, the answers to a fixed list of questions, and the source of `src/flask` with its links. The components that draw code,
+the galaxy and the reach are imported from `frontend/`, so both show the same thing. Redash and Flask are open source under BSD licences, which are
+part of the site.
+
+## 11. The HTTP boundary
 
 A server on 127.0.0.1 can still be reached by any web page the developer has open. `security.py` therefore checks the Host header against an allow
 list (DNS rebinding), refuses state-changing requests with a foreign Origin (CSRF), limits bodies to 64 KB, and sends a content security policy

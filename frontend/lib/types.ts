@@ -32,6 +32,7 @@ export interface Repo {
   ref: string | null;
   indexed_at: number | null;
   commit_sha: string | null;
+  created_at: number;
   stats: Stats | null;
   job: Job | null;
 }
@@ -92,6 +93,52 @@ export interface FileInfo {
   parse_errors: number;
   flags: number;
   symbols: number;
+}
+
+/** [line, id of the target, certainty, kind of reference, number of candidates] */
+export type CodeLink = [number, number, Confidence, string, number];
+export interface FileLinks {
+  links: CodeLink[];
+  targets: SymbolRef[];
+  used: Record<string, number>;
+}
+
+export interface GalaxyData {
+  files: { path: string; lang: string; lines: number; symbols: number; is_test: number }[];
+  /** [index of the file that refers, index of the file it needs, references, certainty] */
+  links: [number, number, number, Confidence][];
+}
+
+export interface Definition extends Omit<FullSymbol, "parent_id"> {
+  used_by: number;
+  uses: number;
+}
+export interface Definitions {
+  total: number;
+  offset: number;
+  rows: Definition[];
+}
+
+export interface OutsidePackage {
+  name: string;
+  origin: "package" | "standard" | "unresolved";
+  imports: number;
+  modules: { name: string; imports: number }[];
+  files: { path: string; is_test: boolean; imports: number }[];
+}
+
+export interface Commit {
+  sha: string;
+  at: number;
+  author: string;
+  subject: string;
+  more: number;
+  files: { path: string; change: string }[];
+}
+export interface History {
+  recorded: boolean;
+  commits: Commit[];
+  files: { path: string; lines: number; is_test: number; commits: number; last: number; used_by: number }[];
 }
 
 export interface Flag {
@@ -189,6 +236,7 @@ export interface Answer {
   citations_checked: number;
   citations_rejected: number;
   notes: string[];
+  markdown: string;
   took_ms: number;
 }
 

@@ -16,8 +16,12 @@ from .conftest import SHOP, write_tree
 
 
 def free_port() -> int:
-    for port in range(7340, 7350):
+    # Test processes that run side by side start at different ports, or both would find the same one free.
+    first = int(os.environ.get("PYTEST_XDIST_WORKER", "gw0")[2:]) % 10
+    for port in [7340 + (first + i) % 10 for i in range(10)]:
         with socket.socket() as s:
+            # As the server does it. Otherwise a port that was used a minute ago looks taken, and all processes move on to the same one.
+            s.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
             try:
                 s.bind(("127.0.0.1", port))
                 return port

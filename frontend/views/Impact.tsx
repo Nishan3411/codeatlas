@@ -1,10 +1,12 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import type { ViewProps } from "@/components/Shell";
-import { Certainty, CertaintyLegend, Empty, Grow, Kind, Load, plural, Segmented } from "@/components/ui";
+import { Rings } from "@/components/Rings";
+import { Certainty, CertaintyLegend, Empty, Grow, Head, Kind, Load, plural, Segmented } from "@/components/ui";
 import { api, query, useApi } from "@/lib/api";
 import { FileLink, SymbolLink, To, useNav } from "@/lib/nav";
+import { csv, save, tick } from "@/lib/store";
 import type { AffectedFile, Confidence, FullSymbol, Impact } from "@/lib/types";
 
 export function ImpactView({ base }: ViewProps) {
@@ -20,14 +22,15 @@ export function ImpactView({ base }: ViewProps) {
   const set = (change: object) => nav.replace({ view: "impact", path, line, depth, level, ...change });
   return (
     <div className="impact">
+      <Head title="Change impact">Everything that calls or uses it, directly or through others, with the line that proves each step.</Head>
       <Picker base={base} />
       {!path && (
-        <Empty title="What would a change reach?">
-          <p>Name a function, class or file. You get everything that calls or uses it, directly or through others, with the line that proves each step.</p>
-        </Empty>
+        <p className="hint">
+          Not sure where to begin? <To place={{ view: "functions" }}>The list of functions</To> starts with those that are used the most.
+        </p>
       )}
       {path && (
-        <div className="controls">
+        <div className="fields">
           <Segmented
             label="Steps away"
             value={depth}
@@ -108,18 +111,29 @@ function Report({ data }: { data: Impact }) {
   const target = data.targets[0];
   const s = data.summary;
   const depths = [...new Set(data.dependents.map((d) => d.depth))];
+  useEffect(() => tick("impact"), []);
+  const table = () =>
+    csv([
+      ["steps", "certainty", "definition", "relation", "through", "file", "line"],
+      ...data.dependents.map((d) => [d.depth, d.confidence, d.symbol.qualname, d.relation, d.via.qualname, d.evidence.path, d.evidence.line]),
+    ]);
   return (
     <>
-      <header>
-        <h1>
+      <header className="subject">
+        <h2>
           {target && (
             <>
               <Kind kind={target.kind === "module" ? "file" : target.kind} />{" "}
               {target.kind === "module" ? <FileLink path={target.path} /> : <SymbolLink symbol={target} />}
             </>
           )}
-        </h1>
+        </h2>
         {target && target.kind !== "module" && <FileLink path={target.path} line={target.name_line} />}
+        {s.dependents > 0 && (
+          <button type="button" onClick={() => save(`impact-${target?.name ?? "file"}.csv`, table(), "text/csv")}>
+            Export CSV
+          </button>
+        )}
       </header>
       <dl className="counts">
         <div>
@@ -141,14 +155,20 @@ function Report({ data }: { data: Impact }) {
         </Empty>
       ) : (
         <>
-          <Split by={s.by_confidence} total={s.dependents} />
+          <div className="reach">
+            {s.files + s.test_files > 0 ? <Rings data={data} /> : <p className="lead">Everything that uses it is in the same file. No other file is affected directly.</p>}
+            <div>
+              <Split by={s.by_confidence} total={s.dependents} />
+              <CertaintyLegend />
+            </div>
+          </div>
           {s.truncated && <p className="warn">The search stopped at its size limit, so there is more than this.</p>}
           <div className="two">
             <Files title="Source files" files={data.files} />
             <Files title="Tests to run" files={data.tests} />
           </div>
           <section>
-            <h2>Step by step</h2>
+            <h3>Step by step</h3>
             {depths.map((depth) => {
               const here = data.dependents.filter((d) => d.depth === depth);
               return (
@@ -195,7 +215,6 @@ function Report({ data }: { data: Impact }) {
           </ul>
         </details>
       )}
-      <CertaintyLegend />
     </>
   );
 }
@@ -224,9 +243,9 @@ function Split({ by, total }: { by: Record<Confidence, number>; total: number })
 function Files({ title, files }: { title: string; files: AffectedFile[] }) {
   return (
     <section>
-      <h2>
+      <h3>
         {title} <span className="count">{files.length}</span>
-      </h2>
+      </h3>
       {files.length === 0 && <p className="hint">None found.</p>}
       <ul className="refs">
         <Grow

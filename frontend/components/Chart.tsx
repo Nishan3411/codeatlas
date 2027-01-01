@@ -23,10 +23,10 @@ export interface ChartEdge {
   title: string;
 }
 
-const CHAR = 7.9;
+const CHAR = 7.6;
 const shorten = (text: string, max: number) => (text.length <= max ? text : `…${text.slice(1 - max)}`);
 
-/** Draws nodes as land with a depth contour around it, and references as courses between them. */
+/** Draws nodes as boxes and the references between them as lines that show their certainty. */
 export function Chart({ nodes, edges, label }: { nodes: ChartNode[]; edges: ChartEdge[]; label: string }) {
   const { href } = useNav();
   const router = useRouter();
@@ -139,8 +139,8 @@ export function Chart({ nodes, edges, label }: { nodes: ChartNode[]; edges: Char
                 onBlur={() => setActive(null)}
               >
                 <title>{n.title}</title>
-                <rect x={-5} y={-5} width={n.width + 10} height={n.height + 10} rx={15} className="contour" />
-                <rect width={n.width} height={n.height} rx={10} className="land" />
+                <rect x={-5} y={-5} width={n.width + 10} height={n.height + 10} rx={9} className="contour" />
+                <rect width={n.width} height={n.height} rx={5} className="land" />
                 <text x={n.width / 2} y={20} textAnchor="middle" className="island-name">
                   {n.text}
                 </text>

@@ -66,6 +66,20 @@ def test_local_answers_are_cited(shop, engine, text):
     assert_citations_hold(shop, answer(shop, engine, "k", text))
 
 
+@pytest.mark.parametrize(
+    "text", ["Where is hash_password used?", "who calls hash_password?", "usages of `hash_password`"]
+)
+def test_a_question_about_users_names_them(shop, engine, text):
+    result = answer(shop, engine, "k", text)
+    assert_citations_hold(shop, result)
+    assert result["impact"]["summary"]["files"] >= 1
+    users = next(s for s in result["sections"] if s["title"] == "Who uses it")
+    symbol = shop.find_symbols("hash_password")[0]
+    sources = [e["src"] for e in shop.neighbours(symbol["id"])["incoming"] if not e["src"]["is_test"]]
+    known = {s["path"] if s["kind"] == "module" else s["qualname"] for s in sources}
+    assert known and {s["text"].split("`")[1] for s in users["statements"]} == known
+
+
 def test_nothing_found_says_so(workspace, engine):
     workspace.index({"a.py": "x = 1\n"})
     result = answer(workspace.open(), engine, "k", "xylophone zebra quantum")
