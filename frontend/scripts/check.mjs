@@ -14,7 +14,8 @@ const flask = repos.find((r) => r.name === "pallets/flask" && r.indexed_at);
 if (!flask) throw new Error("Index https://github.com/pallets/flask first.");
 const at = (view, more = "") => `/?repo=${flask.id}&view=${view}${more}`;
 const APP = "&path=src/flask/app.py";
-const browser = await chromium.launch({ executablePath: process.env.CHROMIUM || undefined });
+// NO_GPU=1 checks the flat pictures, which computers without a graphics card show.
+const browser = await chromium.launch({ executablePath: process.env.CHROMIUM || undefined, args: process.platform === "darwin" && !process.env.NO_GPU ? ["--use-angle=metal", "--enable-gpu", "--ignore-gpu-blocklist"] : [] });
 
 const settle = async (page) => {
   await page.waitForFunction(() => document.querySelector("h1, h2") && !document.querySelector(".loading"), null, { timeout: 30000 });

@@ -78,7 +78,7 @@ Defined in `frontend/styles/tokens.css`. The site imports that file.
 
 **A change falls into water.** The reach of a change is the picture from the app, with five recorded examples from Redash.
 
-The scenes load after the text. Without WebGL a still image takes the place of the journey, the strings become plain lines, the water becomes rings seen from above, and the galaxy of the answers is drawn flat.
+The scenes load after the text. Without WebGL or without a graphics card a still image takes the place of the journey, the strings become plain lines, the water becomes rings seen from above, and the galaxy of the answers is drawn flat.
 
 ## App
 

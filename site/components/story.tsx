@@ -5,6 +5,7 @@ import type { SkyData, Story as StoryData } from "~/scene/data";
 import type { Label, Scene } from "~/scene/scene";
 import { choose, closest, files, recorded } from "./pick";
 import { BASE } from "./repo";
+import { webgl } from "@/lib/space/able";
 
 export interface Facts {
   files: number;
@@ -78,7 +79,7 @@ export function Story({ facts }: { facts: Facts }) {
     };
     const start = async () => {
       try {
-        if (!document.createElement("canvas").getContext("webgl2")) throw new Error("no WebGL");
+        if (!webgl()) throw new Error("no graphics card");
         const [{ createScene }, { default: sky }, { default: story }] = await Promise.all([import("~/scene/scene"), import("~/data/sky.json"), import("~/data/story.json")]);
         if (gone) return;
         const made = await createScene(cv, sky as unknown as SkyData, story as unknown as StoryData, { still: calm, small: innerWidth < 760, onReady: () => setMode("live"), onFrame: write });
